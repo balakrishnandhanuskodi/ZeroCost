@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import ExpenseReportBuilder from '../components/Reports/ExpenseReportBuilder'
+import StatementOfAccount from '../components/Reports/StatementOfAccount'
 import { getExpensesByMonth, type Expense } from '../lib/expensesService'
 
 export default function Reports() {
   const { user } = useAuth()
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [tab, setTab] = useState<'expenses' | 'soa'>('expenses')
 
   useEffect(() => {
     if (user) {
@@ -48,8 +50,24 @@ export default function Reports() {
         </p>
       </div>
 
-      {/* Expense Report */}
-      <ExpenseReportBuilder expenses={expenses} isLoading={isLoading} />
+      {/* Report tabs */}
+      <div className="flex gap-1 mb-4 border-b border-[var(--border)]">
+        {([['expenses', 'Expense Report'], ['soa', 'Statement of Account']] as const).map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            className={`px-3 py-2 text-[13px] font-semibold -mb-px border-b-2 transition-colors ${
+              tab === id ? 'border-[var(--primary)] text-[var(--primary)]' : 'border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'expenses'
+        ? <ExpenseReportBuilder expenses={expenses} isLoading={isLoading} />
+        : <StatementOfAccount />}
     </div>
   )
 }

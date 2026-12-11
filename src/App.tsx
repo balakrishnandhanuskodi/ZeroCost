@@ -9,6 +9,7 @@ import Transactions from './pages/Transactions'
 import Budget from './pages/Budget'
 import Loans from './pages/Loans'
 import Expenses from './pages/Expenses'
+import Income from './pages/Income'
 import Goals from './pages/Goals'
 import Savings from './pages/Savings'
 import Reports from './pages/Reports'
@@ -63,6 +64,14 @@ export default function App() {
             element={
               <ProtectedRoute>
                 <Expenses />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/income"
+            element={
+              <ProtectedRoute>
+                <Income />
               </ProtectedRoute>
             }
           />
