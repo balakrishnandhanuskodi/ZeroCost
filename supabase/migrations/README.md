@@ -7,6 +7,7 @@ Database schema migrations for ZeroCost Loans Management System.
 - **001_loans.sql** - Core loans table with loan tracking fields (principal, interest rate, tenure, status, health score, etc.)
 - **002_loan_payments.sql** - Loan payments table for tracking individual EMI payments and amortization schedule
 - **003_user_profiles.sql** - User profiles table storing user information and preferences
+- **011_create_income_table.sql** - Income table (date, source, description, amount) used by the Income page and the Statement of Account report
 
 ## Running Migrations
 
