@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Expense } from '../../lib/expensesService'
 
@@ -7,8 +6,8 @@ interface CalendarViewProps {
   selectedMonth: { year: number; month: number }
   onPrevMonth: () => void
   onNextMonth: () => void
-  onDeleteExpense: (id: string) => void
-  isLoading: boolean
+  onSelectDay: (date: string) => void
+  selectedDate?: string | null
 }
 
 const CATEGORY_COLORS: Record<string, string> = {
@@ -22,8 +21,9 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Transfer': 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
 }
 
-export default function CalendarView({ expenses, selectedMonth, onPrevMonth, onNextMonth, onDeleteExpense, isLoading }: CalendarViewProps) {
-  const [selectedDay, setSelectedDay] = useState<number | null>(null)
+export default function CalendarView({ expenses, selectedMonth, onPrevMonth, onNextMonth, onSelectDay, selectedDate = null }: CalendarViewProps) {
+  const toDateStr = (day: number) =>
+    `${selectedMonth.year}-${String(selectedMonth.month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 
   const getDaysInMonth = (year: number, month: number) => {
     return new Date(year, month, 0).getDate()
@@ -82,12 +82,12 @@ export default function CalendarView({ expenses, selectedMonth, onPrevMonth, onN
         {days.map((day, idx) => {
           const dayExpenses = day ? expensesByDay[day as number] : undefined
           const dayTotal = dayExpenses?.reduce((sum, exp) => sum + exp.amount, 0) ?? 0
-          const isSelected = selectedDay === day
+          const isSelected = day !== null && selectedDate === toDateStr(day as number)
 
           return (
             <button
               key={idx}
-              onClick={() => dayExpenses && dayExpenses.length > 0 ? setSelectedDay(isSelected ? null : (day as number)) : null}
+              onClick={() => dayExpenses && dayExpenses.length > 0 ? onSelectDay(toDateStr(day as number)) : null}
               className={`min-h-24 p-2 rounded border relative text-left ${
                 day === null
                   ? 'bg-[var(--muted)]/30'
@@ -125,55 +125,6 @@ export default function CalendarView({ expenses, selectedMonth, onPrevMonth, onN
         })}
       </div>
 
-      {/* Details Panel - Click-based */}
-      {selectedDay !== null && expensesByDay[selectedDay] && (
-        <div className="mt-6 bg-[var(--muted)]/50 border border-[var(--border)] rounded-lg p-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <div className="text-[13px] font-semibold text-[var(--foreground)] mb-1">
-                {new Date(selectedMonth.year, selectedMonth.month - 1, selectedDay).toLocaleDateString('en-IN', { weekday: 'long', month: 'long', day: 'numeric' })}
-              </div>
-              <div className="text-[12px] text-[var(--muted-foreground)]">
-                {expensesByDay[selectedDay]?.length} transaction{expensesByDay[selectedDay]?.length !== 1 ? 's' : ''}
-              </div>
-            </div>
-            <button
-              onClick={() => setSelectedDay(null)}
-              className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xl"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="space-y-2 mb-4">
-            {expensesByDay[selectedDay]?.map(exp => (
-              <div key={exp.id} className={`flex items-start justify-between gap-3 p-3 rounded-lg ${CATEGORY_COLORS[exp.category] || CATEGORY_COLORS['Others']}`}>
-                <div className="flex-1">
-                  <div className="text-[11px] font-semibold text-[var(--foreground)] mb-1">{exp.description}</div>
-                  <div className="text-[10px] text-[var(--muted-foreground)]">{exp.category}</div>
-                </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  <div className="text-[13px] font-bold text-[var(--foreground)]">₹{exp.amount.toLocaleString('en-IN')}</div>
-                  <button
-                    onClick={() => onDeleteExpense(exp.id)}
-                    disabled={isLoading}
-                    className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-50 text-[14px] leading-none"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-3 border-t border-[var(--border)]">
-            <div className="flex justify-between items-center">
-              <span className="text-[12px] font-semibold text-[var(--foreground)]">Daily Total:</span>
-              <span className="text-[16px] font-bold text-[var(--primary)]">₹{expensesByDay[selectedDay]?.reduce((sum, exp) => sum + exp.amount, 0).toLocaleString('en-IN')}</span>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

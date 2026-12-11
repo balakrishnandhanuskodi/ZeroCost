@@ -1,15 +1,23 @@
-import { useState } from 'react'
-import { EXPENSE_CATEGORIES, ExpenseInput } from '../../lib/expensesService'
+import { useState, useEffect } from 'react'
+import { EXPENSE_CATEGORIES, Expense, ExpenseInput } from '../../lib/expensesService'
 
 interface AddExpenseModalProps {
   isOpen: boolean
   onClose: () => void
   onSubmit: (expense: ExpenseInput) => Promise<void>
   isLoading?: boolean
+  /** When set, the modal edits this expense instead of adding a new one */
+  expense?: Expense | null
 }
 
-export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading = false }: AddExpenseModalProps) {
-  const today = new Date().toISOString().split('T')[0]
+const localToday = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading = false, expense = null }: AddExpenseModalProps) {
+  const isEdit = !!expense
+  const today = localToday()
   const [formData, setFormData] = useState<ExpenseInput>({
     date: today,
     category: 'Food',
@@ -17,6 +25,14 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
     amount: 0,
     notes: ''
   })
+
+  // Load the expense being edited (or reset to a blank form) each time the modal opens
+  useEffect(() => {
+    if (!isOpen) return
+    setFormData(expense
+      ? { date: expense.date, category: expense.category, description: expense.description, amount: expense.amount, notes: expense.notes || '' }
+      : { date: localToday(), category: 'Food', description: '', amount: 0, notes: '' })
+  }, [isOpen, expense])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -33,17 +49,22 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
       })
       onClose()
     } catch (error) {
-      console.error('Error adding expense:', error)
+      console.error(isEdit ? 'Error updating expense:' : 'Error adding expense:', error)
     }
   }
 
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 w-full max-w-sm">
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[60] p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        className="bg-[var(--card)] border border-[var(--border)] rounded-lg p-4 w-full max-w-sm max-h-[90vh] overflow-y-auto"
+      >
         <h3 className="font-display font-700 text-sm text-[var(--foreground)] mb-4">
-          Add Expense
+          {isEdit ? 'Edit Expense' : 'Add Expense'}
         </h3>
 
         <form onSubmit={handleSubmit} className="space-y-3">
@@ -97,6 +118,8 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
             </label>
             <input
               type="number"
+              inputMode="decimal"
+              step="0.01"
               value={formData.amount || ''}
               onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })}
               placeholder="0"
@@ -132,7 +155,7 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
               disabled={isLoading || !formData.description || formData.amount <= 0}
               className="flex-1 px-3 py-2 rounded bg-[var(--primary)] text-white text-[12px] font-semibold hover:opacity-80 disabled:opacity-50 transition-opacity"
             >
-              {isLoading ? 'Adding...' : 'Add Expense'}
+              {isEdit ? (isLoading ? 'Saving...' : 'Save Changes') : (isLoading ? 'Adding...' : 'Add Expense')}
             </button>
           </div>
         </form>
