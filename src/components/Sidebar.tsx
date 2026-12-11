@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Bell, ChevronLeft, ChevronRight,
-  LogOut, Wallet, Banknote, Receipt
+  LogOut, Wallet, Banknote, Receipt, BarChart3
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
@@ -8,6 +8,7 @@ const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'loans', label: 'Loans', icon: Banknote },
   { id: 'expenses', label: 'Expenses', icon: Receipt },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
 ]
 
 interface SidebarProps {
