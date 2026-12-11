@@ -6,7 +6,8 @@ import CalendarView from '../components/Expenses/CalendarView'
 import WeekView from '../components/Expenses/WeekView'
 import DayExpensesModal from '../components/Expenses/DayExpensesModal'
 import ExpenseSummary from '../components/Expenses/ExpenseSummary'
-import { getExpensesByMonth, getMonthlyStats, addExpense, updateExpense, deleteExpense, type Expense, type ExpenseInput } from '../lib/expensesService'
+import { getExpensesWithEmiByMonth } from '../lib/emiService'
+import { getMonthlyStats, addExpense, updateExpense, deleteExpense, type Expense, type ExpenseInput } from '../lib/expensesService'
 
 export default function Expenses() {
   const { user } = useAuth()
@@ -32,7 +33,7 @@ export default function Expenses() {
     if (!user) return
     setIsLoading(true)
     try {
-      const data = await getExpensesByMonth(user.id, selectedMonth.year, selectedMonth.month)
+      const data = await getExpensesWithEmiByMonth(user.id, selectedMonth.year, selectedMonth.month)
       setExpenses(data)
     } catch (err) {
       console.error('Failed to load expenses:', err)

@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import ExpenseReportBuilder from '../components/Reports/ExpenseReportBuilder'
 import StatementOfAccount from '../components/Reports/StatementOfAccount'
 import { getExpensesByMonth, type Expense } from '../lib/expensesService'
+import { getEmiExpenses } from '../lib/emiService'
 
 export default function Reports() {
   const { user } = useAuth()
@@ -30,7 +31,16 @@ export default function Reports() {
         allExpenses.push(...data)
       }
 
-      setExpenses(allExpenses)
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const first = new Date(today.getFullYear(), today.getMonth() - 11, 1)
+      const last = new Date(today.getFullYear(), today.getMonth() + 1, 0)
+      const emis = await getEmiExpenses(
+        user.id,
+        `${first.getFullYear()}-${pad(first.getMonth() + 1)}-01`,
+        `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`
+      ).catch(() => [] as Expense[])
+
+      setExpenses([...allExpenses, ...emis])
     } catch (err) {
       console.error('Failed to load expenses:', err)
     } finally {

@@ -1,11 +1,14 @@
 import { supabase } from './supabase'
 import type { Expense } from './expensesService'
 import { getIncomeByDateRange, type Income } from './incomeService'
+import { getEmiExpenses, isEmiExpense } from './emiService'
 
 export interface LedgerEntry {
   id: string
   date: string
   type: 'income' | 'expense'
+  /** true for EMIs generated from Loans */
+  auto?: boolean
   particulars: string
   head: string // expense category or income source
   notes?: string
@@ -24,6 +27,8 @@ export interface Statement {
   closingBalance: number
   entries: LedgerEntry[]
   incomeAvailable: boolean
+  emiCount: number
+  emiTotal: number
 }
 
 const PAGE_SIZE = 1000
@@ -49,10 +54,16 @@ async function getAllExpensesUpTo(userId: string, to: string): Promise<Expense[]
 
 /**
  * Builds a Statement of Account for [from, to].
- * Opening balance = starting balance + all income before `from` − all expenses before `from`.
+ * Opening balance = starting balance + all income before `from` − all expenses (and paid EMIs) before `from`.
  */
-export async function buildStatement(userId: string, from: string, to: string, startingBalance = 0): Promise<Statement> {
-  const expenses = await getAllExpensesUpTo(userId, to)
+export async function buildStatement(userId: string, from: string, to: string, startingBalance = 0, includeEmi = true): Promise<Statement> {
+  const [manual, emis] = await Promise.all([
+    getAllExpensesUpTo(userId, to),
+    includeEmi
+      ? getEmiExpenses(userId, EARLIEST, to).catch(err => { console.warn('Could not load EMIs for statement:', err); return [] as Expense[] })
+      : Promise.resolve([] as Expense[]),
+  ])
+  const expenses = [...manual, ...emis]
 
   let income: Income[] = []
   let incomeAvailable = true
@@ -65,11 +76,11 @@ export async function buildStatement(userId: string, from: string, to: string, s
 
   const all = [
     ...expenses.map(e => ({
-      id: `e-${e.id}`, date: e.date, type: 'expense' as const, particulars: e.description,
+      id: `e-${e.id}`, date: e.date, type: 'expense' as const, auto: isEmiExpense(e), particulars: e.description,
       head: e.category, notes: e.notes, debit: e.amount, credit: 0, createdAt: e.created_at || '',
     })),
     ...income.map(i => ({
-      id: `i-${i.id}`, date: i.date, type: 'income' as const, particulars: i.description,
+      id: `i-${i.id}`, date: i.date, type: 'income' as const, auto: false, particulars: i.description,
       head: i.source, notes: i.notes, debit: 0, credit: i.amount, createdAt: i.created_at || '',
     })),
   ].sort((a, b) =>
@@ -108,6 +119,8 @@ export async function buildStatement(userId: string, from: string, to: string, s
     closingBalance: round2(openingBalance + totalCredit - totalDebit),
     entries,
     incomeAvailable,
+    emiCount: entries.filter(e => e.auto).length,
+    emiTotal: round2(entries.filter(e => e.auto).reduce((s, e) => s + e.debit, 0)),
   }
 }
 

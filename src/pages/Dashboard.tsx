@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { getLoansByUser, calculateEMI, calculateMonthlyInterest, LoanRecord } from '../lib/loansService'
-import { getExpensesByMonth } from '../lib/expensesService'
+import { getExpensesWithEmiByMonth } from '../lib/emiService'
 import DashboardEMISplit from '../components/Loans/DashboardEMISplit'
 import ThisMonthEMIs from '../components/Loans/ThisMonthEMIs'
 import ExpenseSummary from '../components/Expenses/ExpenseSummary'
@@ -38,7 +38,7 @@ export default function Dashboard() {
     if (!user) return
     try {
       const today = new Date()
-      const data = await getExpensesByMonth(user.id, today.getFullYear(), today.getMonth() + 1)
+      const data = await getExpensesWithEmiByMonth(user.id, today.getFullYear(), today.getMonth() + 1)
       setExpenses(data)
     } catch (err) {
       console.error('Failed to load expenses:', err)
