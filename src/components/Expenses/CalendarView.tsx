@@ -19,6 +19,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Sports': 'bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-300',
   'Others': 'bg-gray-100 dark:bg-gray-900/30 text-gray-700 dark:text-gray-300',
   'Transfer': 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300',
+  'EMI': 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300',
 }
 
 export default function CalendarView({ expenses, selectedMonth, onPrevMonth, onNextMonth, onSelectDay, selectedDate = null }: CalendarViewProps) {

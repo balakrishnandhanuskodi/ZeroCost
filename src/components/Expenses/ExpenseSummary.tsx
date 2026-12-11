@@ -32,6 +32,7 @@ export default function ExpenseSummary({
       'Fuel': 'bg-red-100/40 text-red-700 dark:bg-red-950/30 dark:text-red-400',
       'Bills': 'bg-purple-100/40 text-purple-700 dark:bg-purple-950/30 dark:text-purple-400',
       'Sports': 'bg-pink-100/40 text-pink-700 dark:bg-pink-950/30 dark:text-pink-400',
+      'EMI': 'bg-amber-100/40 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400',
       'Others': 'bg-gray-100/40 text-gray-700 dark:bg-gray-950/30 dark:text-gray-400'
     }
     return colors[category] || colors['Others']

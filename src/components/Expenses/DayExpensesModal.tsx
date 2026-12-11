@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Pencil, Trash2, X } from 'lucide-react'
+import { Pencil, Trash2, X, Landmark } from 'lucide-react'
+import { isEmiExpense } from '../../lib/emiService'
 import { Expense } from '../../lib/expensesService'
 
 interface DayExpensesModalProps {
@@ -20,6 +21,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Sports': 'bg-pink-100 dark:bg-pink-900/30',
   'Others': 'bg-gray-100 dark:bg-gray-900/30',
   'Transfer': 'bg-indigo-100 dark:bg-indigo-900/30',
+  'EMI': 'bg-amber-100 dark:bg-amber-900/30',
 }
 
 export default function DayExpensesModal({ date, expenses, onClose, onEditExpense, onDeleteExpense, isLoading = false }: DayExpensesModalProps) {
@@ -100,6 +102,14 @@ export default function DayExpensesModal({ date, expenses, onClose, onEditExpens
               <div className="text-[14px] font-bold text-[var(--foreground)] whitespace-nowrap">
                 ₹{exp.amount.toLocaleString('en-IN')}
               </div>
+              {isEmiExpense(exp) ? (
+                <div
+                  className="flex items-center gap-1 flex-shrink-0 text-[10px] font-semibold px-2 py-1 rounded bg-white/60 dark:bg-black/20 text-amber-800 dark:text-amber-300"
+                  title="Added automatically from Loans. Change it on the Loans page."
+                >
+                  <Landmark size={12} /> Auto
+                </div>
+              ) : (
               <div className="flex items-center flex-shrink-0">
                 <button
                   onClick={() => onEditExpense(exp)}
@@ -120,6 +130,7 @@ export default function DayExpensesModal({ date, expenses, onClose, onEditExpens
                   <Trash2 size={16} />
                 </button>
               </div>
+              )}
             </div>
           ))}
         </div>

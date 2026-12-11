@@ -9,7 +9,8 @@ export interface Expense {
   id: string
   user_id: string
   date: string
-  category: ExpenseCategory
+  /** 'EMI' entries are generated from Loans (see emiService) and are read-only */
+  category: ExpenseCategory | 'EMI'
   description: string
   amount: number
   notes?: string
@@ -33,8 +34,10 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
 
 // Get expenses for a specific month
 export async function getExpensesByMonth(userId: string, year: number, month: number): Promise<Expense[]> {
-  const startDate = new Date(year, month - 1, 1).toISOString().split('T')[0]
-  const endDate = new Date(year, month, 0).toISOString().split('T')[0]
+  // Build dates locally: toISOString() shifts to UTC, which in IST turns 1 Dec into 30 Nov
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const startDate = `${year}-${pad(month)}-01`
+  const endDate = `${year}-${pad(month)}-${pad(new Date(year, month, 0).getDate())}`
 
   const { data, error } = await supabase
     .from('expenses')

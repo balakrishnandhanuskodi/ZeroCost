@@ -44,6 +44,7 @@ export default function StatementOfAccount() {
   const [startingBalance, setStartingBalance] = useState<number>(() => {
     try { return Number(localStorage.getItem(STARTING_BALANCE_KEY)) || 0 } catch { return 0 }
   })
+  const [includeEmi, setIncludeEmi] = useState(true)
   const [statement, setStatement] = useState<Statement | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -62,12 +63,12 @@ export default function StatementOfAccount() {
     let cancelled = false
     setIsLoading(true)
     setError(null)
-    buildStatement(user.id, from, to, startingBalance)
+    buildStatement(user.id, from, to, startingBalance, includeEmi)
       .then(s => { if (!cancelled) setStatement(s) })
       .catch(err => { console.error('Failed to build statement:', err); if (!cancelled) setError('Could not build the statement.') })
       .finally(() => { if (!cancelled) setIsLoading(false) })
     return () => { cancelled = true }
-  }, [user, from, to, startingBalance])
+  }, [user, from, to, startingBalance, includeEmi])
 
   const visible: LedgerEntry[] = useMemo(() => {
     if (!statement) return []
@@ -88,7 +89,7 @@ export default function StatementOfAccount() {
       '',
       ['Date', 'Particulars', 'Category / Source', 'Type', 'Debit (Out)', 'Credit (In)', 'Balance'].map(q).join(','),
       [statement.from, 'Opening Balance', '', '', '', '', statement.openingBalance.toFixed(2)].map(q).join(','),
-      ...visible.map(e => [e.date, e.particulars, e.head, e.type === 'income' ? 'Income' : 'Expense',
+      ...visible.map(e => [e.date, e.particulars, e.head, e.type === 'income' ? 'Income' : e.auto ? 'EMI (auto)' : 'Expense',
         e.debit ? e.debit.toFixed(2) : '', e.credit ? e.credit.toFixed(2) : '', e.balance.toFixed(2)].map(q).join(',')),
       ['', 'Total', '', '', statement.totalDebit.toFixed(2), statement.totalCredit.toFixed(2), ''].map(q).join(','),
       [statement.to, 'Closing Balance', '', '', '', '', statement.closingBalance.toFixed(2)].map(q).join(','),
@@ -193,6 +194,10 @@ ${rows}
               </button>
             ))}
           </div>
+          <label className="flex items-center gap-2 text-[12px] font-semibold text-[var(--foreground)] whitespace-nowrap cursor-pointer select-none">
+            <input type="checkbox" checked={includeEmi} onChange={e => setIncludeEmi(e.target.checked)} className="w-4 h-4 accent-[var(--primary)]" />
+            Include loan EMIs
+          </label>
           <div className="relative flex-1">
             <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)]" />
             <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search particulars, category or source" className={`${ctrl} w-full pl-7`} />
@@ -228,6 +233,12 @@ ${rows}
             {tile('Closing Balance', `₹${balanceLabel(statement.closingBalance)}`, statement.closingBalance < 0 ? 'text-red-600 dark:text-red-400' : 'text-[var(--primary)]')}
           </div>
 
+          {statement.emiCount > 0 && (
+            <p className="text-[11px] text-[var(--muted-foreground)] mb-3">
+              Includes {statement.emiCount} loan EMI{statement.emiCount !== 1 ? 's' : ''} (₹{inr(statement.emiTotal)}) added automatically from Loans for EMIs marked as paid.
+            </p>
+          )}
+
           {/* Desktop ledger table */}
           <div className="hidden md:block bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden">
             <div className="max-h-[65vh] overflow-auto">
@@ -251,7 +262,10 @@ ${rows}
                   {visible.map(e => (
                     <tr key={e.id} className="hover:bg-[var(--muted)]/30">
                       <td className="px-3 py-2 whitespace-nowrap text-[var(--muted-foreground)]">{fmtDate(e.date)}</td>
-                      <td className="px-3 py-2 text-[var(--foreground)]">{e.particulars}</td>
+                      <td className="px-3 py-2 text-[var(--foreground)]">
+                        {e.particulars}
+                        {e.auto && <span className="ml-2 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 align-middle">AUTO · LOANS</span>}
+                      </td>
                       <td className="px-3 py-2 text-[var(--muted-foreground)]">{e.head}</td>
                       <td className="px-3 py-2 text-right text-red-600 dark:text-red-400">{e.debit ? inr(e.debit) : ''}</td>
                       <td className="px-3 py-2 text-right text-emerald-600 dark:text-emerald-400">{e.credit ? inr(e.credit) : ''}</td>
@@ -287,7 +301,10 @@ ${rows}
               <div key={e.id} className="p-3 flex gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="text-[13px] font-semibold text-[var(--foreground)] truncate">{e.particulars}</div>
-                  <div className="text-[11px] text-[var(--muted-foreground)]">{fmtDate(e.date)} · {e.head}</div>
+                  <div className="text-[11px] text-[var(--muted-foreground)]">
+                    {fmtDate(e.date)} · {e.head}
+                    {e.auto && <span className="ml-1 text-[9px] font-semibold px-1 rounded bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300">AUTO</span>}
+                  </div>
                 </div>
                 <div className="text-right flex-shrink-0">
                   <div className={`text-[13px] font-bold ${e.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>

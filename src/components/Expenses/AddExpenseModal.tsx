@@ -30,7 +30,7 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
   useEffect(() => {
     if (!isOpen) return
     setFormData(expense
-      ? { date: expense.date, category: expense.category, description: expense.description, amount: expense.amount, notes: expense.notes || '' }
+      ? { date: expense.date, category: expense.category as ExpenseInput['category'], description: expense.description, amount: expense.amount, notes: expense.notes || '' }
       : { date: localToday(), category: 'Food', description: '', amount: 0, notes: '' })
   }, [isOpen, expense])
 

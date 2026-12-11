@@ -14,6 +14,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   'Sports': '#ec4899',
   'Others': '#6b7280',
   'Transfer': '#6366f1',
+  'EMI': '#d97706',
 }
 
 const CustomTooltip = ({ active, payload }: any) => {
