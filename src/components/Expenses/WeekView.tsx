@@ -1,27 +1,18 @@
 import { useState, useRef } from 'react'
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Expense } from '../../lib/expensesService'
 
 interface WeekViewProps {
   expenses: Expense[]
-  onDeleteExpense: (id: string) => void
-  isLoading: boolean
+  onSelectDay: (date: string) => void
 }
 
-const CATEGORY_COLORS: Record<string, { bg: string; text: string }> = {
-  'Food': { bg: 'bg-orange-50 dark:bg-orange-950/30', text: 'text-orange-600 dark:text-orange-400' },
-  'Shopping': { bg: 'bg-blue-50 dark:bg-blue-950/30', text: 'text-blue-600 dark:text-blue-400' },
-  'Travel': { bg: 'bg-green-50 dark:bg-green-950/30', text: 'text-green-600 dark:text-green-400' },
-  'Petrol Expense': { bg: 'bg-red-50 dark:bg-red-950/30', text: 'text-red-600 dark:text-red-400' },
-  'Bills': { bg: 'bg-purple-50 dark:bg-purple-950/30', text: 'text-purple-600 dark:text-purple-400' },
-  'Sports': { bg: 'bg-pink-50 dark:bg-pink-950/30', text: 'text-pink-600 dark:text-pink-400' },
-  'Others': { bg: 'bg-gray-50 dark:bg-gray-950/30', text: 'text-gray-600 dark:text-gray-400' },
-  'Transfer': { bg: 'bg-indigo-50 dark:bg-indigo-950/30', text: 'text-indigo-600 dark:text-indigo-400' },
-}
+// Local YYYY-MM-DD (toISOString shifts to UTC, which picks the wrong day early in the morning in IST)
+const toLocalDateStr = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-export default function WeekView({ expenses, onDeleteExpense, isLoading }: WeekViewProps) {
+export default function WeekView({ expenses, onSelectDay }: WeekViewProps) {
   const [weekOffset, setWeekOffset] = useState(0)
-  const [expandedDay, setExpandedDay] = useState<string | null>(null)
   const touchStart = useRef(0)
 
   const getWeekDates = () => {
@@ -34,7 +25,7 @@ export default function WeekView({ expenses, onDeleteExpense, isLoading }: WeekV
     for (let i = 0; i < 7; i++) {
       const date = new Date(monday)
       date.setDate(monday.getDate() + i)
-      const dateStr = date.toISOString().split('T')[0]
+      const dateStr = toLocalDateStr(date)
       week.push({ date, dateStr })
     }
     return week
@@ -93,13 +84,12 @@ export default function WeekView({ expenses, onDeleteExpense, isLoading }: WeekV
         {weekDates.map(({ date, dateStr }) => {
           const dayExpenses = expensesByDay[dateStr]
           const dayTotal = dayExpenses.reduce((sum, exp) => sum + exp.amount, 0)
-          const isExpanded = expandedDay === dateStr
           const dayName = date.toLocaleDateString('en-IN', { weekday: 'short' })
 
           return (
             <button
               key={dateStr}
-              onClick={() => setExpandedDay(isExpanded ? null : dateStr)}
+              onClick={() => dayExpenses.length > 0 && onSelectDay(dateStr)}
               className={`w-full p-3 rounded-lg border transition-all text-left ${
                 dayTotal > 0
                   ? 'border-[var(--primary)] bg-[var(--muted)]/50 hover:bg-[var(--muted)]/80'
@@ -110,7 +100,7 @@ export default function WeekView({ expenses, onDeleteExpense, isLoading }: WeekV
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-[12px] font-semibold text-[var(--muted-foreground)]">{dayName}</div>
-                  <div className="text-[11px] text-[var(--muted-foreground)]">{new Date(dateStr).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</div>
+                  <div className="text-[11px] text-[var(--muted-foreground)]">{date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}</div>
                 </div>
                 <div className="flex items-center gap-2">
                   {dayTotal > 0 && (
@@ -121,42 +111,11 @@ export default function WeekView({ expenses, onDeleteExpense, isLoading }: WeekV
                   )}
                   {dayExpenses.length > 0 && (
                     <div className="text-[var(--muted-foreground)]">
-                      {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                      <ChevronRight size={16} />
                     </div>
                   )}
                 </div>
               </div>
-
-              {/* Expanded Content */}
-              {isExpanded && dayExpenses.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-[var(--border)] space-y-2">
-                  {dayExpenses.map(exp => (
-                    <div key={exp.id} className={`flex items-start justify-between gap-2 p-2 rounded ${CATEGORY_COLORS[exp.category]?.bg || CATEGORY_COLORS['Others'].bg}`}>
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-[10px] font-semibold mb-0.5 ${CATEGORY_COLORS[exp.category]?.text || CATEGORY_COLORS['Others'].text}`}>
-                          {exp.category}
-                        </div>
-                        <div className="text-[11px] text-[var(--foreground)] truncate">{exp.description}</div>
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <div className={`text-[11px] font-semibold ${CATEGORY_COLORS[exp.category]?.text || CATEGORY_COLORS['Others'].text}`}>
-                          ₹{exp.amount.toLocaleString('en-IN')}
-                        </div>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onDeleteExpense(exp.id)
-                          }}
-                          disabled={isLoading}
-                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 disabled:opacity-50 text-[12px]"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
             </button>
           )
         })}

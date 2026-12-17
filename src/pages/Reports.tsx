@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import MonthlySummary from '../components/Reports/MonthlySummary'
 import ExpenseReportBuilder from '../components/Reports/ExpenseReportBuilder'
+import StatementOfAccount from '../components/Reports/StatementOfAccount'
 import { getExpensesByMonth, type Expense } from '../lib/expensesService'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -11,6 +12,7 @@ export default function Reports() {
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [loans, setLoans] = useState([])
   const [isLoading, setIsLoading] = useState(true)
+  const [tab, setTab] = useState<'expenses' | 'soa'>('expenses')
 
   const today = new Date()
   const [selectedMonth, setSelectedMonth] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 })

@@ -1,11 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
 import AddExpenseModal from '../components/Expenses/AddExpenseModal'
 import ImportExpensesModal from '../components/Expenses/ImportExpensesModal'
 import CalendarView from '../components/Expenses/CalendarView'
 import WeekView from '../components/Expenses/WeekView'
+import DayExpensesModal from '../components/Expenses/DayExpensesModal'
 import ExpenseSummary from '../components/Expenses/ExpenseSummary'
-import { getExpensesByMonth, getMonthlyStats, addExpense, deleteExpense, type Expense, type ExpenseInput } from '../lib/expensesService'
+import { getExpensesWithEmiByMonth } from '../lib/emiService'
+import { getMonthlyStats, addExpense, updateExpense, deleteExpense, type Expense, type ExpenseInput } from '../lib/expensesService'
 
 export default function Expenses() {
   const { user } = useAuth()
@@ -14,6 +16,9 @@ export default function Expenses() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
+  const closeDayModal = useCallback(() => setSelectedDate(null), [])
 
   const today = new Date()
   const [selectedMonth, setSelectedMonth] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 })
@@ -28,7 +33,7 @@ export default function Expenses() {
     if (!user) return
     setIsLoading(true)
     try {
-      const data = await getExpensesByMonth(user.id, selectedMonth.year, selectedMonth.month)
+      const data = await getExpensesWithEmiByMonth(user.id, selectedMonth.year, selectedMonth.month)
       setExpenses(data)
     } catch (err) {
       console.error('Failed to load expenses:', err)
@@ -58,6 +63,20 @@ export default function Expenses() {
       await loadExpenses()
     } catch (err) {
       console.error('Error importing expenses:', err)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleUpdateExpense = async (updates: ExpenseInput) => {
+    if (!editingExpense) return
+    setIsSubmitting(true)
+    try {
+      await updateExpense(editingExpense.id, updates)
+      await loadExpenses()
+    } catch (err) {
+      console.error('Error updating expense:', err)
+      throw err
     } finally {
       setIsSubmitting(false)
     }
@@ -175,8 +194,8 @@ export default function Expenses() {
               selectedMonth={selectedMonth}
               onPrevMonth={handlePrevMonth}
               onNextMonth={handleNextMonth}
-              onDeleteExpense={handleDeleteExpense}
-              isLoading={isSubmitting}
+              onSelectDay={setSelectedDate}
+              selectedDate={selectedDate}
             />
           </div>
 
@@ -184,12 +203,30 @@ export default function Expenses() {
           <div className="md:hidden">
             <WeekView
               expenses={expenses}
-              onDeleteExpense={handleDeleteExpense}
-              isLoading={isSubmitting}
+              onSelectDay={setSelectedDate}
             />
           </div>
         </>
       )}
+
+      {/* Day Details Modal (desktop: centered, mobile: bottom sheet) */}
+      <DayExpensesModal
+        date={editingExpense ? null : selectedDate}
+        expenses={selectedDate ? expenses.filter(e => e.date === selectedDate) : []}
+        onClose={closeDayModal}
+        onEditExpense={setEditingExpense}
+        onDeleteExpense={handleDeleteExpense}
+        isLoading={isSubmitting}
+      />
+
+      {/* Edit Expense Modal */}
+      <AddExpenseModal
+        isOpen={editingExpense !== null}
+        expense={editingExpense}
+        onClose={() => setEditingExpense(null)}
+        onSubmit={handleUpdateExpense}
+        isLoading={isSubmitting}
+      />
 
       {/* Add Expense Modal */}
       <AddExpenseModal

@@ -1,9 +1,11 @@
-import { LayoutDashboard, Banknote, Receipt } from 'lucide-react'
+import { LayoutDashboard, Banknote, Receipt, HandCoins, BarChart3 } from 'lucide-react'
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'loans', label: 'Loans', icon: Banknote },
   { id: 'expenses', label: 'Expenses', icon: Receipt },
+  { id: 'income', label: 'Income', icon: HandCoins },
+  { id: 'reports', label: 'Reports', icon: BarChart3 },
 ]
 
 interface BottomNavProps {
@@ -14,14 +16,14 @@ interface BottomNavProps {
 export default function BottomNav({ active, onNavigate }: BottomNavProps) {
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--card)] border-t border-[var(--border)] z-40 px-2 pb-safe">
-      <div className="flex items-center justify-center">
+      <div className="flex items-center justify-around">
         {navItems.map(({ id, label, icon: Icon }) => {
           const isActive = active === id
           return (
             <button
               key={id}
               onClick={() => onNavigate(id)}
-              className={`flex flex-col items-center gap-0.5 px-6 py-3 transition-all ${
+              className={`flex-1 flex flex-col items-center gap-0.5 px-1 py-3 transition-all ${
                 isActive ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
               }`}
             >
