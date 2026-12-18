@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import * as XLSX from 'xlsx'
 import { Expense } from '../../lib/expensesService'
 import { generateDateRangeReport, formatCurrency } from '../../lib/reportService'
 import { generatePDFExport } from '../../lib/reportExportService'
@@ -88,32 +89,71 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
       a.download = `ZeroCost-Expenses-${startDate}-to-${endDate}.csv`
       a.click()
     } else if (format === 'excel') {
-      // Excel export with date-wise summary
-      let csv = 'Date,Day,Category,Description,Amount (₹),Running Balance (₹)\n'
+      // Excel export with proper XLSX format
+      const excelData: any[] = []
       let balance = 0
+
+      // Add header
+      excelData.push({
+        'Date': 'Date',
+        'Day': 'Day',
+        'Category': 'Category',
+        'Description': 'Description',
+        'Amount (₹)': 'Amount (₹)',
+        'Balance (₹)': 'Balance (₹)'
+      })
+
+      // Add transactions
       filteredExpenses.forEach(e => {
         balance -= e.amount
         const date = new Date(e.date)
         const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
-        csv += `${e.date},${day},"${e.category}","${e.description}",${e.amount},${balance}\n`
+        excelData.push({
+          'Date': e.date,
+          'Day': day,
+          'Category': e.category,
+          'Description': e.description,
+          'Amount (₹)': e.amount,
+          'Balance (₹)': balance
+        })
       })
 
-      // Add summary at the end
-      csv += `\n\n"SUMMARY",,,""\n`
-      csv += `"Total Expenses",,"","₹${report.totalExpenses.toLocaleString('en-IN')}"\n`
-      csv += `"Total Transactions",,"","${report.transactionCount}"\n`
-      csv += `"Daily Average",,"","₹${report.dailyAverage.toLocaleString('en-IN')}"\n`
-      csv += `"Top Category",,"","${report.topCategories[0]?.name || 'N/A'}: ₹${report.topCategories[0]?.amount.toLocaleString('en-IN') || '0'}"\n`
+      // Add summary section
+      excelData.push({})
+      excelData.push({ 'Date': 'SUMMARY' })
+      excelData.push({
+        'Date': 'Total Expenses',
+        'Amount (₹)': report.totalExpenses
+      })
+      excelData.push({
+        'Date': 'Total Transactions',
+        'Amount (₹)': report.transactionCount
+      })
+      excelData.push({
+        'Date': 'Daily Average',
+        'Amount (₹)': report.dailyAverage
+      })
+      excelData.push({
+        'Date': 'Top Category',
+        'Amount (₹)': `${report.topCategories[0]?.name || 'N/A'}: ₹${report.topCategories[0]?.amount.toLocaleString('en-IN') || '0'}`
+      })
 
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-      const link = document.createElement('a')
-      const url = URL.createObjectURL(blob)
-      link.setAttribute('href', url)
-      link.setAttribute('download', `ZeroCost-DetailedReport-${startDate}-to-${endDate}.xlsx.csv`)
-      link.style.visibility = 'hidden'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
+      // Create workbook and worksheet
+      const wb = XLSX.utils.book_new()
+      const ws = XLSX.utils.json_to_sheet(excelData)
+
+      // Set column widths
+      ws['!cols'] = [
+        { wch: 12 },
+        { wch: 10 },
+        { wch: 15 },
+        { wch: 25 },
+        { wch: 15 },
+        { wch: 15 }
+      ]
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Expenses')
+      XLSX.writeFile(wb, `ZeroCost-DetailedReport-${startDate}-to-${endDate}.xlsx`)
     } else if (format === 'pdf') {
       setExporting(true)
       try {
