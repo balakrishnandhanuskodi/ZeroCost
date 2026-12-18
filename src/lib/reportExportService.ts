@@ -46,9 +46,10 @@ export async function generatePDFExport(
   totalExpenses: number,
   totalEMI: number,
   userName: string,
-  loans: any[] = []
+  loans: any[] = [],
+  chronoTransactions: any[] = [] // Complete chronological transaction list
 ) {
-  // Since jsPDF requires npm install, we'll create a styled HTML that can be printed to PDF
+  // Create a premium bank-style HTML that can be printed to PDF
   const htmlContent = `
     <!DOCTYPE html>
     <html>
@@ -290,33 +291,33 @@ export async function generatePDFExport(
         </div>
         ` : ''}
 
-        <!-- Transactions Table -->
+        <!-- Chronological Statement of Account -->
         <div class="table-section">
-          <div class="table-title">Transaction Details (${data.length} records)</div>
+          <div class="table-title">Statement of Account - Detailed Transactions</div>
           <table class="data-table">
             <thead>
               <tr>
                 <th>Date</th>
-                <th>Source</th>
-                <th>Category</th>
+                <th>Day</th>
+                <th>Type</th>
                 <th>Description</th>
-                <th class="amount">Amount (₹)</th>
-                <th class="amount">Type</th>
+                <th class="amount">Cr. (₹)</th>
+                <th class="amount">Dr. (₹)</th>
                 <th class="balance">Balance (₹)</th>
               </tr>
             </thead>
             <tbody>
-              ${data.map(item => `
-                <tr>
-                  <td>${item.date}</td>
-                  <td>${item.source}</td>
-                  <td>${item.category}</td>
-                  <td>${item.description.substring(0, 30)}${item.description.length > 30 ? '...' : ''}</td>
-                  <td class="amount">₹${item.amount.toLocaleString('en-IN')}</td>
-                  <td><span class="type-${item.type}">${item.type.toUpperCase()}</span></td>
-                  <td class="balance">₹${item.balance.toLocaleString('en-IN')}</td>
+              ${chronoTransactions.length > 0 ? chronoTransactions.map(txn => `
+                <tr ${txn['Type'] === 'OPENING' ? 'style="background: #f3f4f6; font-weight: 600;"' : txn['Type'] === 'INCOME' ? 'style="background: #f0fdf4;"' : txn['Type'] === 'EXPENSE' ? 'style="background: #fef3c7;"' : txn['Type'] === 'EMI' ? 'style="background: #fee2e2;"' : txn['Type'] === 'CLOSING' ? 'style="background: #eff6ff; font-weight: 600;"' : ''}>
+                  <td>${txn['Date']}</td>
+                  <td>${txn['Day']}</td>
+                  <td><span style="font-weight: 600; font-size: 9px;">${txn['Type']}</span></td>
+                  <td>${txn['Description'].substring(0, 35)}${txn['Description'].length > 35 ? '...' : ''}</td>
+                  <td class="amount">${txn['Cr. (₹)'] !== '-' ? '₹' + (typeof txn['Cr. (₹)'] === 'number' ? txn['Cr. (₹)'].toLocaleString('en-IN') : txn['Cr. (₹)']) : '-'}</td>
+                  <td class="amount">${txn['Dr. (₹)'] !== '-' ? '₹' + (typeof txn['Dr. (₹)'] === 'number' ? txn['Dr. (₹)'].toLocaleString('en-IN') : txn['Dr. (₹)']) : '-'}</td>
+                  <td class="balance">₹${(typeof txn['Balance (₹)'] === 'number' ? txn['Balance (₹)'].toLocaleString('en-IN') : txn['Balance (₹)'])}</td>
                 </tr>
-              `).join('')}
+              `).join('') : `<tr><td colspan="7" style="text-align: center; padding: 16px; color: #999;">No transactions</td></tr>`}
             </tbody>
           </table>
         </div>
