@@ -56,8 +56,16 @@ export async function generatePDFExport(
       <meta charset="UTF-8">
       <title>ZeroCost Report - ${monthName}</title>
       <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 15px; background: #f5f5f5; font-size: 11px; }
+        body {
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+          padding: 15px;
+          background: #f5f5f5;
+          font-size: 11px;
+          font-variant-numeric: tabular-nums;
+        }
         .container { max-width: 900px; margin: 0 auto; background: white; padding: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
 
         /* Header */
@@ -77,16 +85,35 @@ export async function generatePDFExport(
         .summary-card.emi { border-left-color: #ef4444; background: #fee2e2; }
         .summary-card.balance { border-left-color: #3b82f6; background: #eff6ff; }
         .summary-label { font-size: 9px; font-weight: 600; color: #666; text-transform: uppercase; margin-bottom: 6px; }
-        .summary-value { font-size: 14px; font-weight: bold; color: #333; }
+        .summary-value {
+          font-size: 14px;
+          font-weight: 600;
+          color: #333;
+          font-variant-numeric: tabular-nums;
+        }
 
         /* SOA Table */
         .soa-section { margin-bottom: 20px; }
         .soa-title { font-size: 12px; font-weight: bold; color: #333; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb; }
-        .soa-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+        .soa-table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 15px;
+          font-variant-numeric: tabular-nums;
+        }
         .soa-table tr { border-bottom: 1px solid #e5e7eb; }
-        .soa-table td { padding: 8px; font-size: 11px; }
+        .soa-table td {
+          padding: 8px;
+          font-size: 11px;
+          font-variant-numeric: tabular-nums;
+        }
         .soa-table .label { font-weight: 600; color: #333; width: 40%; }
-        .soa-table .amount { text-align: right; color: #333; font-weight: 600; }
+        .soa-table .amount {
+          text-align: right;
+          color: #333;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+        }
         .soa-table .opening { background: #f3f4f6; }
         .soa-table .income-row { background: #f0fdf4; }
         .soa-table .expense-row { background: #fef3c7; }
@@ -96,21 +123,62 @@ export async function generatePDFExport(
         /* Loans Section */
         .loans-section { margin-bottom: 20px; margin-top: 20px; }
         .loans-title { font-size: 12px; font-weight: bold; color: #333; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb; }
-        .loans-table { width: 100%; border-collapse: collapse; }
+        .loans-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-variant-numeric: tabular-nums;
+        }
         .loans-table tr { border-bottom: 1px solid #e5e7eb; }
-        .loans-table th { padding: 8px; text-align: left; font-size: 10px; font-weight: 600; background: #f3f4f6; border-bottom: 2px solid #e5e7eb; }
-        .loans-table td { padding: 8px; font-size: 10px; }
-        .loans-table .amount { text-align: right; }
+        .loans-table th {
+          padding: 8px;
+          text-align: left;
+          font-size: 10px;
+          font-weight: 600;
+          background: #f3f4f6;
+          border-bottom: 2px solid #e5e7eb;
+          font-variant-numeric: tabular-nums;
+        }
+        .loans-table td {
+          padding: 8px;
+          font-size: 10px;
+          font-variant-numeric: tabular-nums;
+        }
+        .loans-table .amount {
+          text-align: right;
+          font-variant-numeric: tabular-nums;
+        }
 
         /* Transactions Table */
         .table-section { margin-top: 20px; }
         .table-title { font-size: 12px; font-weight: bold; color: #333; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb; }
-        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
         .data-table thead { background: #f3f4f6; }
-        .data-table th { padding: 8px; text-align: left; font-size: 10px; font-weight: 600; color: #333; border-bottom: 2px solid #e5e7eb; }
-        .data-table td { padding: 8px; font-size: 10px; color: #333; border-bottom: 1px solid #e5e7eb; }
-        .data-table .amount { text-align: right; }
-        .data-table .balance { text-align: right; font-weight: 600; }
+        .data-table th {
+          padding: 8px;
+          text-align: left;
+          font-size: 10px;
+          font-weight: 600;
+          color: #333;
+          border-bottom: 2px solid #e5e7eb;
+          font-variant-numeric: tabular-nums;
+        }
+        .data-table td {
+          padding: 8px;
+          font-size: 10px;
+          color: #333;
+          border-bottom: 1px solid #e5e7eb;
+          font-variant-numeric: tabular-nums;
+        }
+        .data-table .amount {
+          text-align: right;
+          font-weight: 500;
+          font-variant-numeric: tabular-nums;
+        }
+        .data-table .balance {
+          text-align: right;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+        }
         .data-table tr:nth-child(even) { background: #f9fafb; }
 
         /* Type Badges */

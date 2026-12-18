@@ -171,6 +171,29 @@ body {
   color: var(--foreground);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tabular numerals for financial data and tables */
+table,
+[class*="amount"],
+[class*="balance"],
+[class*="price"],
+[class*="currency"],
+[class*="number"],
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Fine-tuned typography for different data types */
+.number-align {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.currency {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 h1, h2, h3, h4, h5, h6 {
