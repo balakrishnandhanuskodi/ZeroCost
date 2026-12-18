@@ -1,0 +1,242 @@
+import { Expense } from './expensesService'
+
+interface ExportData {
+  date: string
+  source: string
+  category: string
+  description: string
+  amount: number
+  balance: number
+  type: 'income' | 'expense' | 'emi'
+}
+
+export async function generateExcelExport(
+  data: ExportData[],
+  monthName: string,
+  openingBalance: number,
+  closingBalance: number
+) {
+  // Build CSV-like string for Excel (using xlsx would require npm package)
+  let csv = 'Date,Source,Category,Description,Amount (₹),Balance (₹),Type\n'
+
+  data.forEach(item => {
+    csv += `${item.date},"${item.source}","${item.category}","${item.description}",${item.amount},${item.balance},"${item.type}"\n`
+  })
+
+  // Create blob and download
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(blob)
+
+  link.setAttribute('href', url)
+  link.setAttribute('download', `ZeroCost-Report-${monthName.replace(' ', '_')}.csv`)
+  link.style.visibility = 'hidden'
+
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+}
+
+export async function generatePDFExport(
+  data: ExportData[],
+  monthName: string,
+  openingBalance: number,
+  closingBalance: number,
+  totalIncome: number,
+  totalExpenses: number,
+  totalEMI: number,
+  userName: string
+) {
+  // Since jsPDF requires npm install, we'll create a styled HTML that can be printed to PDF
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <meta charset="UTF-8">
+      <title>ZeroCost Report - ${monthName}</title>
+      <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+        /* Header */
+        .header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 30px; border-bottom: 3px solid #10b981; padding-bottom: 20px; }
+        .logo { font-size: 28px; font-weight: bold; color: #10b981; }
+        .subtitle { font-size: 12px; color: #666; margin-top: 5px; }
+        .period { text-align: right; }
+        .period-title { font-size: 12px; color: #666; }
+        .period-value { font-size: 20px; font-weight: bold; color: #333; margin-top: 5px; }
+        .user-info { font-size: 11px; color: #999; margin-top: 10px; }
+
+        /* Summary Section */
+        .summary { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+        .summary-card { padding: 15px; border-radius: 8px; border-left: 4px solid #10b981; }
+        .summary-card.income { border-left-color: #10b981; background: #f0fdf4; }
+        .summary-card.expense { border-left-color: #f97316; background: #fef3c7; }
+        .summary-card.emi { border-left-color: #ef4444; background: #fee2e2; }
+        .summary-card.balance { border-left-color: #3b82f6; background: #eff6ff; }
+        .summary-label { font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; margin-bottom: 8px; }
+        .summary-value { font-size: 18px; font-weight: bold; color: #333; }
+
+        /* SOA Table */
+        .soa-section { margin-bottom: 30px; }
+        .soa-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
+        .soa-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .soa-table tr { border-bottom: 1px solid #e5e7eb; }
+        .soa-table td { padding: 12px 10px; font-size: 12px; }
+        .soa-table .label { font-weight: 600; color: #333; width: 40%; }
+        .soa-table .amount { text-align: right; color: #333; font-weight: 600; }
+        .soa-table .opening { background: #f3f4f6; }
+        .soa-table .income-row { background: #f0fdf4; }
+        .soa-table .expense-row { background: #fef3c7; }
+        .soa-table .emi-row { background: #fee2e2; }
+        .soa-table .closing { background: #eff6ff; font-weight: bold; }
+
+        /* Transactions Table */
+        .table-section { margin-top: 30px; }
+        .table-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
+        .data-table { width: 100%; border-collapse: collapse; }
+        .data-table thead { background: #f3f4f6; }
+        .data-table th { padding: 10px; text-align: left; font-size: 11px; font-weight: 600; color: #333; border-bottom: 2px solid #e5e7eb; }
+        .data-table td { padding: 10px; font-size: 11px; color: #333; border-bottom: 1px solid #e5e7eb; }
+        .data-table .amount { text-align: right; }
+        .data-table .balance { text-align: right; font-weight: 600; }
+        .data-table tr:nth-child(even) { background: #f9fafb; }
+
+        /* Type Badges */
+        .type-income { color: #10b981; font-weight: 600; }
+        .type-expense { color: #f97316; font-weight: 600; }
+        .type-emi { color: #ef4444; font-weight: 600; }
+
+        /* Footer */
+        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 10px; color: #999; text-align: center; }
+
+        @media print {
+          body { background: white; }
+          .container { box-shadow: none; }
+          .summary { page-break-inside: avoid; }
+          .soa-section { page-break-inside: avoid; }
+          .table-section { page-break-inside: avoid; }
+        }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <!-- Header -->
+        <div class="header">
+          <div>
+            <div class="logo">ZeroCost</div>
+            <div class="subtitle">Financial Hub - Monthly Report</div>
+          </div>
+          <div class="period">
+            <div class="period-title">Report Period</div>
+            <div class="period-value">${monthName}</div>
+            <div class="user-info">Generated on ${new Date().toLocaleDateString('en-IN')}</div>
+            <div class="user-info">${userName}</div>
+          </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="summary">
+          <div class="summary-card income">
+            <div class="summary-label">Total Income</div>
+            <div class="summary-value">₹${totalIncome.toLocaleString('en-IN')}</div>
+          </div>
+          <div class="summary-card expense">
+            <div class="summary-label">Total Expenses</div>
+            <div class="summary-value">₹${totalExpenses.toLocaleString('en-IN')}</div>
+          </div>
+          <div class="summary-card emi">
+            <div class="summary-label">Loan EMI</div>
+            <div class="summary-value">₹${totalEMI.toLocaleString('en-IN')}</div>
+          </div>
+          <div class="summary-card balance">
+            <div class="summary-label">Closing Balance</div>
+            <div class="summary-value">₹${closingBalance.toLocaleString('en-IN')}</div>
+          </div>
+        </div>
+
+        <!-- SOA Table -->
+        <div class="soa-section">
+          <div class="soa-title">Statement of Account</div>
+          <table class="soa-table">
+            <tr class="opening">
+              <td class="label">Opening Balance</td>
+              <td class="amount">₹${openingBalance.toLocaleString('en-IN')}</td>
+            </tr>
+            <tr class="income-row">
+              <td class="label">Add: Monthly Income</td>
+              <td class="amount">₹${totalIncome.toLocaleString('en-IN')}</td>
+            </tr>
+            <tr class="expense-row">
+              <td class="label">Less: Total Expenses</td>
+              <td class="amount">(₹${totalExpenses.toLocaleString('en-IN')})</td>
+            </tr>
+            <tr class="emi-row">
+              <td class="label">Less: Loan EMI</td>
+              <td class="amount">(₹${totalEMI.toLocaleString('en-IN')})</td>
+            </tr>
+            <tr class="closing">
+              <td class="label">Closing Balance</td>
+              <td class="amount">₹${closingBalance.toLocaleString('en-IN')}</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- Transactions Table -->
+        <div class="table-section">
+          <div class="table-title">Transaction Details (${data.length} records)</div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Source</th>
+                <th>Category</th>
+                <th>Description</th>
+                <th class="amount">Amount (₹)</th>
+                <th class="amount">Type</th>
+                <th class="balance">Balance (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.map(item => `
+                <tr>
+                  <td>${item.date}</td>
+                  <td>${item.source}</td>
+                  <td>${item.category}</td>
+                  <td>${item.description.substring(0, 30)}${item.description.length > 30 ? '...' : ''}</td>
+                  <td class="amount">${item.amount.toLocaleString('en-IN')}</td>
+                  <td><span class="type-${item.type}">${item.type.toUpperCase()}</span></td>
+                  <td class="balance">${item.balance.toLocaleString('en-IN')}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+          <p>This report was generated by ZeroCost Financial Hub</p>
+          <p>Keep track of your finances with confidence</p>
+        </div>
+      </div>
+
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      </script>
+    </body>
+    </html>
+  `
+
+  const blob = new Blob([htmlContent], { type: 'text/html' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `ZeroCost-Report-${monthName.replace(' ', '_')}.html`
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+}

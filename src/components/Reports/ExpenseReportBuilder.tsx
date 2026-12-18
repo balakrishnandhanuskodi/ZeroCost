@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Expense } from '../../lib/expensesService'
 import { generateDateRangeReport, formatCurrency } from '../../lib/reportService'
+import { generatePDFExport } from '../../lib/reportExportService'
 import CategoryBreakdown from './CategoryBreakdown'
 import TrendChart from './TrendChart'
-import { Download, ChevronDown } from 'lucide-react'
+import { Download, ChevronDown, FileText } from 'lucide-react'
+import { useAuth } from '../../context/AuthContext'
 
 interface ExpenseReportBuilderProps {
   expenses: Expense[]
@@ -13,6 +15,7 @@ interface ExpenseReportBuilderProps {
 type DateRangeType = 'this-month' | 'last-3-months' | 'last-6-months' | 'this-year' | 'custom'
 
 export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseReportBuilderProps) {
+  const { user } = useAuth()
   const [rangeType, setRangeType] = useState<DateRangeType>('this-month')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -45,21 +48,70 @@ export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseRep
 
   const report = generateDateRangeReport(expenses, startDate || '2020-01-01', endDate || '2050-12-31')
 
-  const handleExport = (format: 'csv' | 'pdf') => {
+  const handleExport = (format: 'csv' | 'excel' | 'pdf') => {
+    const filteredExpenses = expenses.filter(e => e.date >= startDate && e.date <= endDate)
+    const monthName = new Date(startDate).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
+
     if (format === 'csv') {
-      // Generate CSV
       let csv = 'Date,Category,Description,Amount\n'
-      expenses
-        .filter(e => e.date >= startDate && e.date <= endDate)
-        .forEach(e => {
-          csv += `${e.date},${e.category},"${e.description}",${e.amount}\n`
-        })
+      filteredExpenses.forEach(e => {
+        csv += `${e.date},${e.category},"${e.description}",${e.amount}\n`
+      })
       const blob = new Blob([csv], { type: 'text/csv' })
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `expense-report-${startDate}-to-${endDate}.csv`
+      a.download = `ZeroCost-Expenses-${startDate}-to-${endDate}.csv`
       a.click()
+    } else if (format === 'excel') {
+      // Excel export with date-wise summary
+      let csv = 'Date,Day,Category,Description,Amount (₹),Running Balance (₹)\n'
+      let balance = 0
+      filteredExpenses.forEach(e => {
+        balance -= e.amount
+        const date = new Date(e.date)
+        const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
+        csv += `${e.date},${day},"${e.category}","${e.description}",${e.amount},${balance}\n`
+      })
+
+      // Add summary at the end
+      csv += `\n\n"SUMMARY",,,""\n`
+      csv += `"Total Expenses",,"","₹${report.totalExpenses.toLocaleString('en-IN')}"\n`
+      csv += `"Total Transactions",,"","${report.transactionCount}"\n`
+      csv += `"Daily Average",,"","₹${report.dailyAverage.toLocaleString('en-IN')}"\n`
+      csv += `"Top Category",,"","${report.topCategories[0]?.name || 'N/A'}: ₹${report.topCategories[0]?.amount.toLocaleString('en-IN') || '0'}"\n`
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(blob)
+      link.setAttribute('href', url)
+      link.setAttribute('download', `ZeroCost-DetailedReport-${startDate}-to-${endDate}.xlsx.csv`)
+      link.style.visibility = 'hidden'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    } else if (format === 'pdf') {
+      // Convert expenses to PDF export format
+      const exportData = filteredExpenses.map((exp, idx) => ({
+        date: exp.date,
+        source: 'Expense',
+        category: exp.category,
+        description: exp.description,
+        amount: exp.amount,
+        balance: 0,
+        type: 'expense' as const
+      }))
+
+      generatePDFExport(
+        exportData,
+        monthName,
+        0,
+        -report.totalExpenses,
+        0,
+        report.totalExpenses,
+        0,
+        user?.name || 'User'
+      )
     }
   }
 
@@ -122,6 +174,22 @@ export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseRep
           >
             <Download size={14} />
             CSV
+          </button>
+
+          <button
+            onClick={() => handleExport('excel')}
+            className="flex items-center gap-2 px-3 py-2 rounded border border-[var(--border)] text-[var(--foreground)] text-sm font-medium hover:bg-[var(--muted)] transition-colors"
+          >
+            <Download size={14} />
+            Excel
+          </button>
+
+          <button
+            onClick={() => handleExport('pdf')}
+            className="flex items-center gap-2 px-3 py-2 rounded bg-[var(--primary)] text-white text-sm font-medium hover:opacity-80 transition-opacity"
+          >
+            <FileText size={14} />
+            PDF
           </button>
         </div>
       </div>
