@@ -128,7 +128,19 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
           .lte('date', endDate)
 
         const totalIncome = (incomeData || []).reduce((sum: number, item: any) => sum + (item.amount || 0), 0)
-        const totalEMI = calculateLoanEMI(startDate, endDate)
+
+        // Calculate total EMI from individual loans
+        let totalEMI = 0
+        loans.forEach((loan: any) => {
+          if (!loan.emi_amount || !loan.start_date) return
+          const loanStart = new Date(loan.start_date)
+          const loanEnd = loan.end_date ? new Date(loan.end_date) : new Date('2099-12-31')
+          const start = new Date(startDate)
+          const end = new Date(endDate)
+          if (loanStart <= end && loanEnd >= start) {
+            totalEMI += loan.emi_amount || 0
+          }
+        })
 
         // Calculate closing balance: 0 + income - expenses - emi
         const closingBalance = totalIncome - report.totalExpenses - totalEMI
@@ -156,31 +168,57 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         filteredExpenses
           .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
           .forEach((exp) => {
-            runningBalance -= exp.amount
             exportData.push({
               date: exp.date,
               source: 'Expense',
               category: exp.category,
               description: exp.description,
               amount: exp.amount,
-              balance: runningBalance,
+              balance: 0, // Will be recalculated after sorting
               type: 'expense'
             })
           })
 
-        // Add EMI if present
-        if (totalEMI > 0) {
-          runningBalance -= totalEMI
-          exportData.push({
-            date: endDate,
-            source: 'Loan',
-            category: 'EMI',
-            description: 'Monthly Loan EMI',
-            amount: totalEMI,
-            balance: runningBalance,
-            type: 'emi'
-          })
-        }
+        // Add individual loan EMI entries for each active loan
+        const startDateObj = new Date(startDate)
+        const endDateObj = new Date(endDate)
+
+        loans.forEach((loan: any) => {
+          if (!loan.emi_amount || !loan.start_date) return
+
+          const loanStart = new Date(loan.start_date)
+          const loanEnd = loan.end_date ? new Date(loan.end_date) : new Date('2099-12-31')
+
+          // Check if loan is active in this period
+          if (loanStart <= endDateObj && loanEnd >= startDateObj) {
+            // Generate EMI entry for the month (assume it's due on the start date of each month)
+            const emiDate = new Date(startDateObj.getFullYear(), startDateObj.getMonth(), loanStart.getDate())
+
+            if (emiDate >= startDateObj && emiDate <= endDateObj) {
+              exportData.push({
+                date: emiDate.toISOString().split('T')[0],
+                source: 'Loan',
+                category: loan.name || 'Loan',
+                description: `${loan.name || 'Loan'} EMI`,
+                amount: loan.emi_amount || 0,
+                balance: 0, // Will be recalculated after sorting
+                type: 'emi'
+              })
+            }
+          }
+        })
+
+        // Sort all entries by date
+        exportData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+
+        // Recalculate balances after sorting
+        runningBalance = totalIncome
+        exportData.forEach((item) => {
+          if (item.type === 'expense' || item.type === 'emi') {
+            runningBalance -= item.amount
+          }
+          item.balance = runningBalance
+        })
 
         generatePDFExport(
           exportData,
