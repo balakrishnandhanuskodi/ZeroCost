@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react'
 import { Expense } from '../../lib/expensesService'
 import { generateDateRangeReport, formatCurrency } from '../../lib/reportService'
 import { generatePDFExport } from '../../lib/reportExportService'
-import CategoryBreakdown from './CategoryBreakdown'
-import TrendChart from './TrendChart'
 import { Download, ChevronDown, FileText } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -352,15 +350,6 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
           </div>
           <div className="text-xs text-[var(--muted-foreground)] mt-1">per transaction</div>
         </div>
-      </div>
-
-      {/* Charts */}
-      <div className="space-y-6">
-        <TrendChart dailyTrend={report.dailyTrend} />
-        <CategoryBreakdown
-          categoryBreakdown={report.categoryBreakdown}
-          topCategories={report.topCategories}
-        />
       </div>
 
       {/* Empty State */}
