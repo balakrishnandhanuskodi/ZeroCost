@@ -156,12 +156,14 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
       // Add EMI entries
       loans
         .filter(loan => loan.status === 'active' && (loan.emi_amount || 0) > 0)
-        .forEach((loan: any) => {
+        .forEach((loan: any, idx: number) => {
           const emiDate = `${startDate.substring(0, 7)}-04`
+          const loanName = loan.name && loan.name.trim() ? loan.name : `Loan ${idx + 1}`
           allTxns.push({
             date: emiDate,
             type: 'EMI',
-            source: `${loan.name} - EMI`,
+            source: `${loanName} - EMI`,
+            description: `${loanName} EMI`,
             amount: loan.emi_amount || 0
           })
         })
@@ -402,12 +404,13 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
           })
         })
 
-        loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0).forEach((loan: any) => {
+        loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0).forEach((loan: any, idx: number) => {
           const emiDate = `${startDate.substring(0, 7)}-04`
+          const loanName = loan.name && loan.name.trim() ? loan.name : `Loan ${idx + 1}`
           pdfAllTxns.push({
             date: emiDate,
             type: 'EMI',
-            desc: `${loan.name} - EMI`,
+            desc: `${loanName} - EMI`,
             amount: loan.emi_amount || 0
           })
         })
