@@ -114,7 +114,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         }
       })
 
-      // Build complete transaction list with all entries
+      // Build complete transaction list with all entries sorted by date
       const allTransactions: any[] = []
       let runningBalance = 0
 
@@ -129,58 +129,85 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         'Balance (₹)': 0
       })
 
+      // Create unified transaction list
+      const allTxns: any[] = []
+
       // Add Income entries
       incomeEntries.forEach((income: any) => {
-        runningBalance += (income.amount || 0)
-        const date = new Date(income.date)
-        const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
-        allTransactions.push({
-          'Date': income.date,
-          'Day': day,
-          'Type': 'INCOME',
-          'Description': income.source || income.name || 'Income',
-          'Cr. (₹)': income.amount || 0,
-          'Dr. (₹)': '-',
-          'Balance (₹)': runningBalance
+        allTxns.push({
+          date: income.date,
+          type: 'INCOME',
+          source: income.source || income.name || 'Income',
+          amount: income.amount || 0
         })
       })
 
-      // Add Expense entries (sorted by date)
-      filteredExpenses
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-        .forEach(exp => {
-          runningBalance -= exp.amount
-          const date = new Date(exp.date)
-          const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
-          allTransactions.push({
-            'Date': exp.date,
-            'Day': day,
-            'Type': 'EXPENSE',
-            'Description': `${exp.category} - ${exp.description}`,
-            'Cr. (₹)': '-',
-            'Dr. (₹)': exp.amount,
-            'Balance (₹)': runningBalance
-          })
+      // Add Expense entries
+      filteredExpenses.forEach(exp => {
+        allTxns.push({
+          date: exp.date,
+          type: 'EXPENSE',
+          source: `${exp.category} - ${exp.description}`,
+          amount: exp.amount
         })
+      })
 
       // Add EMI entries
       loans
         .filter(loan => loan.status === 'active' && (loan.emi_amount || 0) > 0)
         .forEach((loan: any) => {
-          runningBalance -= (loan.emi_amount || 0)
           const emiDate = `${startDate.substring(0, 7)}-04`
-          const date = new Date(emiDate)
-          const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
-          allTransactions.push({
-            'Date': emiDate,
-            'Day': day,
-            'Type': 'EMI',
-            'Description': `${loan.name} - EMI`,
-            'Cr. (₹)': '-',
-            'Dr. (₹)': loan.emi_amount || 0,
-            'Balance (₹)': runningBalance
+          allTxns.push({
+            date: emiDate,
+            type: 'EMI',
+            source: `${loan.name} - EMI`,
+            amount: loan.emi_amount || 0
           })
         })
+
+      // Sort all transactions by date
+      allTxns.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+
+      // Add transactions to sheet with running balance
+      allTxns.forEach(txn => {
+        const date = new Date(txn.date)
+        const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
+
+        if (txn.type === 'INCOME') {
+          runningBalance += txn.amount
+          allTransactions.push({
+            'Date': txn.date,
+            'Day': day,
+            'Type': 'INCOME',
+            'Description': txn.source,
+            'Cr. (₹)': txn.amount,
+            'Dr. (₹)': '-',
+            'Balance (₹)': runningBalance
+          })
+        } else if (txn.type === 'EXPENSE') {
+          runningBalance -= txn.amount
+          allTransactions.push({
+            'Date': txn.date,
+            'Day': day,
+            'Type': 'EXPENSE',
+            'Description': txn.source,
+            'Cr. (₹)': '-',
+            'Dr. (₹)': txn.amount,
+            'Balance (₹)': runningBalance
+          })
+        } else if (txn.type === 'EMI') {
+          runningBalance -= txn.amount
+          allTransactions.push({
+            'Date': txn.date,
+            'Day': day,
+            'Type': 'EMI',
+            'Description': txn.source,
+            'Cr. (₹)': '-',
+            'Dr. (₹)': txn.amount,
+            'Balance (₹)': runningBalance
+          })
+        }
+      })
 
       // Add Closing Balance
       allTransactions.push({
