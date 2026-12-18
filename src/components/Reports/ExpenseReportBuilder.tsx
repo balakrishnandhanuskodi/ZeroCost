@@ -159,11 +159,25 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         .forEach((loan: any, idx: number) => {
           const emiDate = `${startDate.substring(0, 7)}-04`
           const loanName = loan.name && loan.name.trim() ? loan.name : `Loan ${idx + 1}`
+          const principal = loan.principal || 0
+          const principalStr = principal > 0 ? ` (₹${principal.toLocaleString('en-IN')})` : ''
+
+          // Calculate EMI number
+          const totalEMIs = loan.emi_amount ? Math.ceil(principal / loan.emi_amount) : 0
+          let currentEMI = 1
+          if (loan.start_date) {
+            const startMonth = new Date(loan.start_date)
+            const currentMonth = new Date(emiDate)
+            currentEMI = Math.max(1, (currentMonth.getFullYear() - startMonth.getFullYear()) * 12 +
+                                      (currentMonth.getMonth() - startMonth.getMonth()) + 1)
+          }
+          const emiStr = totalEMIs > 0 ? ` (${currentEMI}/${totalEMIs})` : ''
+
           allTxns.push({
             date: emiDate,
             type: 'EMI',
-            source: `${loanName} - EMI`,
-            description: `${loanName} EMI`,
+            source: `${loanName}${principalStr} - EMI${emiStr}`,
+            description: `${loanName}${principalStr} EMI${emiStr}`,
             amount: loan.emi_amount || 0
           })
         })
@@ -407,10 +421,24 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0).forEach((loan: any, idx: number) => {
           const emiDate = `${startDate.substring(0, 7)}-04`
           const loanName = loan.name && loan.name.trim() ? loan.name : `Loan ${idx + 1}`
+          const principal = loan.principal || 0
+          const principalStr = principal > 0 ? ` (₹${principal.toLocaleString('en-IN')})` : ''
+
+          // Calculate EMI number
+          const totalEMIs = loan.emi_amount ? Math.ceil(principal / loan.emi_amount) : 0
+          let currentEMI = 1
+          if (loan.start_date) {
+            const startMonth = new Date(loan.start_date)
+            const currentMonth = new Date(emiDate)
+            currentEMI = Math.max(1, (currentMonth.getFullYear() - startMonth.getFullYear()) * 12 +
+                                      (currentMonth.getMonth() - startMonth.getMonth()) + 1)
+          }
+          const emiStr = totalEMIs > 0 ? ` (${currentEMI}/${totalEMIs})` : ''
+
           pdfAllTxns.push({
             date: emiDate,
             type: 'EMI',
-            desc: `${loanName} - EMI`,
+            desc: `${loanName}${principalStr} - EMI${emiStr}`,
             amount: loan.emi_amount || 0
           })
         })
