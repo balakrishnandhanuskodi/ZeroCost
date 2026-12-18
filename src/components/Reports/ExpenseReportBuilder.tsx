@@ -6,19 +6,22 @@ import CategoryBreakdown from './CategoryBreakdown'
 import TrendChart from './TrendChart'
 import { Download, ChevronDown, FileText } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { supabase } from '../../lib/supabase'
 
 interface ExpenseReportBuilderProps {
   expenses: Expense[]
+  loans: any[]
   isLoading: boolean
 }
 
 type DateRangeType = 'this-month' | 'last-3-months' | 'last-6-months' | 'this-year' | 'custom'
 
-export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseReportBuilderProps) {
+export default function ExpenseReportBuilder({ expenses, loans, isLoading }: ExpenseReportBuilderProps) {
   const { user } = useAuth()
   const [rangeType, setRangeType] = useState<DateRangeType>('this-month')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     const today = new Date()
@@ -48,7 +51,30 @@ export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseRep
 
   const report = generateDateRangeReport(expenses, startDate || '2020-01-01', endDate || '2050-12-31')
 
-  const handleExport = (format: 'csv' | 'excel' | 'pdf') => {
+  const calculateLoanEMI = (startDt: string, endDt: string): number => {
+    let totalEMI = 0
+    const start = new Date(startDt)
+    const end = new Date(endDt)
+
+    loans.forEach((loan: any) => {
+      if (!loan.emi_amount || !loan.start_date) return
+
+      const loanStart = new Date(loan.start_date)
+      const loanEnd = loan.end_date ? new Date(loan.end_date) : new Date('2099-12-31')
+
+      // Check if loan period overlaps with report period
+      if (loanStart <= end && loanEnd >= start) {
+        // Calculate number of EMI payments in the period
+        const monthsStart = start.getFullYear() * 12 + start.getMonth()
+        const monthsEnd = end.getFullYear() * 12 + end.getMonth()
+        const months = monthsEnd - monthsStart + 1
+        totalEMI += (loan.emi_amount || 0) * months
+      }
+    })
+    return totalEMI
+  }
+
+  const handleExport = async (format: 'csv' | 'excel' | 'pdf') => {
     const filteredExpenses = expenses.filter(e => e.date >= startDate && e.date <= endDate)
     const monthName = new Date(startDate).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })
 
@@ -91,27 +117,55 @@ export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseRep
       link.click()
       document.body.removeChild(link)
     } else if (format === 'pdf') {
-      // Convert expenses to PDF export format
-      const exportData = filteredExpenses.map((exp, idx) => ({
-        date: exp.date,
-        source: 'Expense',
-        category: exp.category,
-        description: exp.description,
-        amount: exp.amount,
-        balance: 0,
-        type: 'expense' as const
-      }))
+      setExporting(true)
+      try {
+        // Fetch income for the period
+        const { data: incomeData } = await supabase
+          .from('income')
+          .select('amount')
+          .eq('user_id', user?.id)
+          .gte('date', startDate)
+          .lt('date', endDate)
 
-      generatePDFExport(
-        exportData,
-        monthName,
-        0,
-        -report.totalExpenses,
-        0,
-        report.totalExpenses,
-        0,
-        user?.name || 'User'
-      )
+        const totalIncome = (incomeData || []).reduce((sum: number, item: any) => sum + (item.amount || 0), 0)
+        const totalEMI = calculateLoanEMI(startDate, endDate)
+
+        // Calculate closing balance: 0 + income - expenses - emi
+        const closingBalance = totalIncome - report.totalExpenses - totalEMI
+
+        // Convert expenses to PDF export format
+        const exportData = filteredExpenses.map((exp) => ({
+          date: exp.date,
+          source: 'Expense',
+          category: exp.category,
+          description: exp.description,
+          amount: exp.amount,
+          balance: 0,
+          type: 'expense' as const
+        }))
+
+        generatePDFExport(
+          exportData,
+          monthName,
+          0,
+          closingBalance,
+          totalIncome,
+          report.totalExpenses,
+          totalEMI,
+          user?.name || 'User',
+          loans.filter(loan => {
+            const loanStart = new Date(loan.start_date)
+            const loanEnd = loan.end_date ? new Date(loan.end_date) : new Date('2099-12-31')
+            const start = new Date(startDate)
+            const end = new Date(endDate)
+            return loanStart <= end && loanEnd >= start
+          })
+        )
+      } catch (err) {
+        console.error('PDF export failed:', err)
+      } finally {
+        setExporting(false)
+      }
     }
   }
 
@@ -186,10 +240,11 @@ export default function ExpenseReportBuilder({ expenses, isLoading }: ExpenseRep
 
           <button
             onClick={() => handleExport('pdf')}
-            className="flex items-center gap-2 px-3 py-2 rounded bg-[var(--primary)] text-white text-sm font-medium hover:opacity-80 transition-opacity"
+            disabled={exporting}
+            className="flex items-center gap-2 px-3 py-2 rounded bg-[var(--primary)] text-white text-sm font-medium hover:opacity-80 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <FileText size={14} />
-            PDF
+            {exporting ? 'Exporting...' : 'PDF'}
           </button>
         </div>
       </div>
