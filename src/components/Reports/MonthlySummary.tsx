@@ -79,77 +79,93 @@ export default function MonthlySummary({ expenses, selectedMonth, loans = [] }: 
         </div>
       </div>
 
-      {/* Detailed SOA Table */}
-      <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
+      {/* Detailed Bank-Style SOA Table */}
+      <div className="bg-[var(--card)] border border-[var(--border)] rounded-lg overflow-x-auto">
+        <table className="w-full text-xs md:text-sm">
           <thead>
             <tr className="bg-[var(--muted)] border-b border-[var(--border)]">
-              <th className="px-4 py-3 text-left font-semibold">Date</th>
-              <th className="px-4 py-3 text-left font-semibold">Description</th>
-              <th className="px-4 py-3 text-left font-semibold">Type</th>
-              <th className="px-4 py-3 text-right font-semibold">Amount</th>
+              <th className="px-2 md:px-3 py-2 text-left font-semibold whitespace-nowrap">Date</th>
+              <th className="px-2 md:px-3 py-2 text-left font-semibold">Description</th>
+              <th className="px-2 md:px-3 py-2 text-right font-semibold whitespace-nowrap">Cr. (₹)</th>
+              <th className="px-2 md:px-3 py-2 text-right font-semibold whitespace-nowrap">Dr. (₹)</th>
+              <th className="px-2 md:px-3 py-2 text-right font-semibold whitespace-nowrap">Balance (₹)</th>
             </tr>
           </thead>
           <tbody>
             {/* Opening Balance */}
             <tr className="border-b border-[var(--border)] bg-blue-50 dark:bg-blue-950/30">
-              <td className="px-4 py-3">-</td>
-              <td className="px-4 py-3 font-semibold">Opening Balance</td>
-              <td className="px-4 py-3"><span className="text-xs bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 px-2 py-1 rounded">OPENING</span></td>
-              <td className="px-4 py-3 text-right font-bold text-blue-600 dark:text-blue-400">₹{openingBalance.toLocaleString('en-IN')}</td>
+              <td className="px-2 md:px-3 py-2">-</td>
+              <td className="px-2 md:px-3 py-2 font-semibold">Opening Balance</td>
+              <td className="px-2 md:px-3 py-2 text-right">-</td>
+              <td className="px-2 md:px-3 py-2 text-right">-</td>
+              <td className="px-2 md:px-3 py-2 text-right font-bold text-blue-600 dark:text-blue-400">₹{openingBalance.toLocaleString('en-IN')}</td>
             </tr>
 
-            {/* Individual Income Entries */}
+            {/* Individual Income Entries with Running Balance */}
             {incomeEntries.length > 0 ? (
-              incomeEntries.map((income, idx) => (
-                <tr key={`income-${idx}`} className="border-b border-[var(--border)] bg-green-50 dark:bg-green-950/20">
-                  <td className="px-4 py-3 text-sm">{income.date}</td>
-                  <td className="px-4 py-3">{income.source || income.name || 'Income'}</td>
-                  <td className="px-4 py-3"><span className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-2 py-1 rounded">INCOME</span></td>
-                  <td className="px-4 py-3 text-right font-bold text-green-600 dark:text-green-400">₹{(income.amount || 0).toLocaleString('en-IN')}</td>
-                </tr>
-              ))
+              incomeEntries.map((income, idx) => {
+                const incomeSoFar = incomeEntries.slice(0, idx + 1).reduce((sum, i) => sum + (i.amount || 0), 0)
+                const balance = incomeSoFar
+                return (
+                  <tr key={`income-${idx}`} className="border-b border-[var(--border)] bg-green-50 dark:bg-green-950/20">
+                    <td className="px-2 md:px-3 py-2 text-xs md:text-sm">{income.date}</td>
+                    <td className="px-2 md:px-3 py-2 text-xs md:text-sm truncate">{income.source || income.name || 'Income'}</td>
+                    <td className="px-2 md:px-3 py-2 text-right font-bold text-green-600 dark:text-green-400 whitespace-nowrap">₹{(income.amount || 0).toLocaleString('en-IN')}</td>
+                    <td className="px-2 md:px-3 py-2 text-right">-</td>
+                    <td className="px-2 md:px-3 py-2 text-right font-bold text-green-600 dark:text-green-400 whitespace-nowrap">₹{balance.toLocaleString('en-IN')}</td>
+                  </tr>
+                )
+              })
             ) : (
               <tr className="border-b border-[var(--border)] bg-green-50 dark:bg-green-950/20">
-                <td className="px-4 py-3">-</td>
-                <td className="px-4 py-3 font-semibold">Total Income</td>
-                <td className="px-4 py-3"><span className="text-xs bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 px-2 py-1 rounded">INCOME</span></td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-2 md:px-3 py-2">-</td>
+                <td className="px-2 md:px-3 py-2 font-semibold">Total Income</td>
+                <td className="px-2 md:px-3 py-2 text-right">
                   {isLoading ? (
-                    <div className="w-16 h-4 bg-[var(--muted)] animate-pulse rounded ml-auto" />
+                    <div className="w-16 h-3 bg-[var(--muted)] animate-pulse rounded ml-auto" />
                   ) : (
-                    <span className="font-bold text-green-600 dark:text-green-400">₹{monthlyIncome.toLocaleString('en-IN')}</span>
+                    <span className="font-bold text-green-600 dark:text-green-400 whitespace-nowrap">₹{monthlyIncome.toLocaleString('en-IN')}</span>
                   )}
                 </td>
+                <td className="px-2 md:px-3 py-2 text-right">-</td>
+                <td className="px-2 md:px-3 py-2 text-right font-bold text-green-600 dark:text-green-400 whitespace-nowrap">₹{monthlyIncome.toLocaleString('en-IN')}</td>
               </tr>
             )}
 
-            {/* Less: Total Expenses */}
+            {/* Total Expenses Summary */}
             <tr className="border-b border-[var(--border)] bg-orange-50 dark:bg-orange-950/20">
-              <td className="px-4 py-3">-</td>
-              <td className="px-4 py-3 font-semibold">Less: Total Expenses</td>
-              <td className="px-4 py-3"><span className="text-xs bg-orange-100 dark:bg-orange-900 text-orange-700 dark:text-orange-300 px-2 py-1 rounded">EXPENSE</span></td>
-              <td className="px-4 py-3 text-right font-bold text-orange-600 dark:text-orange-400">(₹{totalExpenses.toLocaleString('en-IN')})</td>
+              <td className="px-2 md:px-3 py-2">-</td>
+              <td className="px-2 md:px-3 py-2 font-semibold text-xs md:text-sm">Total Expenses</td>
+              <td className="px-2 md:px-3 py-2 text-right">-</td>
+              <td className="px-2 md:px-3 py-2 text-right font-bold text-orange-600 dark:text-orange-400 whitespace-nowrap">₹{totalExpenses.toLocaleString('en-IN')}</td>
+              <td className="px-2 md:px-3 py-2 text-right font-bold text-orange-600 dark:text-orange-400 whitespace-nowrap">₹{(monthlyIncome - totalExpenses).toLocaleString('en-IN')}</td>
             </tr>
 
-            {/* Individual Loan EMI Entries */}
+            {/* Individual Loan EMI Entries with Running Balance */}
             {loans
               .filter(loan => loan.status === 'active' && (loan.emi_amount || 0) > 0)
-              .map((loan, idx) => (
-                <tr key={`emi-${idx}`} className="border-b border-[var(--border)] bg-red-50 dark:bg-red-950/20">
-                  <td className="px-4 py-3 text-sm">{selectedMonth.year}-{String(selectedMonth.month).padStart(2, '0')}-04</td>
-                  <td className="px-4 py-3">{loan.name || 'Loan'} - EMI</td>
-                  <td className="px-4 py-3"><span className="text-xs bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300 px-2 py-1 rounded">EMI</span></td>
-                  <td className="px-4 py-3 text-right font-bold text-red-600 dark:text-red-400">(₹{(loan.emi_amount || 0).toLocaleString('en-IN')})</td>
-                </tr>
-              ))}
+              .map((loan, idx) => {
+                const activeLoanEMIs = loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0)
+                const emiSoFar = activeLoanEMIs.slice(0, idx + 1).reduce((sum, l) => sum + (l.emi_amount || 0), 0)
+                const balance = monthlyIncome - totalExpenses - emiSoFar
+                return (
+                  <tr key={`emi-${idx}`} className="border-b border-[var(--border)] bg-red-50 dark:bg-red-950/20">
+                    <td className="px-2 md:px-3 py-2 text-xs md:text-sm">{selectedMonth.year}-{String(selectedMonth.month).padStart(2, '0')}-04</td>
+                    <td className="px-2 md:px-3 py-2 text-xs md:text-sm truncate">{loan.name} EMI</td>
+                    <td className="px-2 md:px-3 py-2 text-right">-</td>
+                    <td className="px-2 md:px-3 py-2 text-right font-bold text-red-600 dark:text-red-400 whitespace-nowrap">₹{(loan.emi_amount || 0).toLocaleString('en-IN')}</td>
+                    <td className="px-2 md:px-3 py-2 text-right font-bold text-red-600 dark:text-red-400 whitespace-nowrap">₹{balance.toLocaleString('en-IN')}</td>
+                  </tr>
+                )
+              })}
 
             {/* Closing Balance */}
             <tr className={`${isPositive ? 'bg-green-50 dark:bg-green-950/30' : 'bg-red-50 dark:bg-red-950/30'}`}>
-              <td className="px-4 py-3">-</td>
-              <td className="px-4 py-3 font-bold">Closing Balance</td>
-              <td className="px-4 py-3"><span className={`text-xs px-2 py-1 rounded font-semibold ${isPositive ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300'}`}>CLOSING</span></td>
-              <td className={`px-4 py-3 text-right font-bold text-lg font-variant-numeric: tabular-nums ${isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+              <td className="px-2 md:px-3 py-2">-</td>
+              <td className="px-2 md:px-3 py-2 font-bold">Closing Balance</td>
+              <td className="px-2 md:px-3 py-2 text-right">-</td>
+              <td className="px-2 md:px-3 py-2 text-right">-</td>
+              <td className={`px-2 md:px-3 py-2 text-right font-bold whitespace-nowrap ${isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                 ₹{closingBalance.toLocaleString('en-IN')}
               </td>
             </tr>
