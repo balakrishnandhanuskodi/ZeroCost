@@ -125,7 +125,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
           .select('amount')
           .eq('user_id', user?.id)
           .gte('date', startDate)
-          .lt('date', endDate)
+          .lte('date', endDate)
 
         const totalIncome = (incomeData || []).reduce((sum: number, item: any) => sum + (item.amount || 0), 0)
         const totalEMI = calculateLoanEMI(startDate, endDate)
@@ -133,16 +133,54 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         // Calculate closing balance: 0 + income - expenses - emi
         const closingBalance = totalIncome - report.totalExpenses - totalEMI
 
-        // Convert expenses to PDF export format
-        const exportData = filteredExpenses.map((exp) => ({
-          date: exp.date,
-          source: 'Expense',
-          category: exp.category,
-          description: exp.description,
-          amount: exp.amount,
-          balance: 0,
-          type: 'expense' as const
-        }))
+        // Convert expenses to PDF export format with running balance
+        // Include income as first transaction, then expenses
+        const exportData: any[] = []
+        let runningBalance = 0
+
+        // Add income entry at the start
+        if (totalIncome > 0) {
+          runningBalance = totalIncome
+          exportData.push({
+            date: startDate,
+            source: 'Income',
+            category: 'Salary',
+            description: 'Monthly Income',
+            amount: totalIncome,
+            balance: runningBalance,
+            type: 'income'
+          })
+        }
+
+        // Add expenses sorted by date
+        filteredExpenses
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+          .forEach((exp) => {
+            runningBalance -= exp.amount
+            exportData.push({
+              date: exp.date,
+              source: 'Expense',
+              category: exp.category,
+              description: exp.description,
+              amount: exp.amount,
+              balance: runningBalance,
+              type: 'expense'
+            })
+          })
+
+        // Add EMI if present
+        if (totalEMI > 0) {
+          runningBalance -= totalEMI
+          exportData.push({
+            date: endDate,
+            source: 'Loan',
+            category: 'EMI',
+            description: 'Monthly Loan EMI',
+            amount: totalEMI,
+            balance: runningBalance,
+            type: 'emi'
+          })
+        }
 
         generatePDFExport(
           exportData,

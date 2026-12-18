@@ -312,9 +312,9 @@ export async function generatePDFExport(
                   <td>${item.source}</td>
                   <td>${item.category}</td>
                   <td>${item.description.substring(0, 30)}${item.description.length > 30 ? '...' : ''}</td>
-                  <td class="amount">${item.amount.toLocaleString('en-IN')}</td>
+                  <td class="amount">₹${item.amount.toLocaleString('en-IN')}</td>
                   <td><span class="type-${item.type}">${item.type.toUpperCase()}</span></td>
-                  <td class="balance">${item.balance.toLocaleString('en-IN')}</td>
+                  <td class="balance">₹${item.balance.toLocaleString('en-IN')}</td>
                 </tr>
               `).join('')}
             </tbody>
