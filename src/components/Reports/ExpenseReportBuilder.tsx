@@ -132,12 +132,13 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
       // Create unified transaction list
       const allTxns: any[] = []
 
-      // Add Income entries
+      // Add Income entries with full description
       incomeEntries.forEach((income: any) => {
         allTxns.push({
           date: income.date,
           type: 'INCOME',
           source: income.source || income.name || 'Income',
+          description: income.description || (income.source || income.name || 'Income'),
           amount: income.amount || 0
         })
       })
@@ -179,7 +180,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
             'Date': txn.date,
             'Day': day,
             'Type': 'INCOME',
-            'Description': txn.source,
+            'Description': txn.description || txn.source,
             'Cr. (₹)': txn.amount,
             'Dr. (₹)': '-',
             'Balance (₹)': runningBalance
@@ -263,13 +264,14 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
     } else if (format === 'pdf') {
       setExporting(true)
       try {
-        // Fetch income for the period
+        // Fetch income for the period with full details
         const { data: incomeData } = await supabase
           .from('income')
-          .select('amount')
+          .select('*')
           .eq('user_id', user?.id)
           .gte('date', startDate)
           .lte('date', endDate)
+          .order('date', { ascending: true })
 
         const totalIncome = (incomeData || []).reduce((sum: number, item: any) => sum + (item.amount || 0), 0)
 
@@ -364,6 +366,96 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
           item.balance = runningBalance
         })
 
+        // Build chronological transaction list for PDF
+        const pdfTransactions: any[] = []
+        let pdfBalance = 0
+
+        // Opening Balance
+        pdfTransactions.push({
+          'Date': '-',
+          'Day': '-',
+          'Type': 'OPENING',
+          'Description': 'Opening Balance',
+          'Cr. (₹)': '-',
+          'Dr. (₹)': '-',
+          'Balance (₹)': 0
+        })
+
+        // Build unified list
+        const pdfAllTxns: any[] = []
+
+        incomeData?.forEach((income: any) => {
+          pdfAllTxns.push({
+            date: income.date,
+            type: 'INCOME',
+            desc: income.description || (income.source || income.name || 'Income'),
+            amount: income.amount || 0
+          })
+        })
+
+        filteredExpenses.forEach(exp => {
+          pdfAllTxns.push({
+            date: exp.date,
+            type: 'EXPENSE',
+            desc: `${exp.category} - ${exp.description}`,
+            amount: exp.amount
+          })
+        })
+
+        loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0).forEach((loan: any) => {
+          const emiDate = `${startDate.substring(0, 7)}-04`
+          pdfAllTxns.push({
+            date: emiDate,
+            type: 'EMI',
+            desc: `${loan.name} - EMI`,
+            amount: loan.emi_amount || 0
+          })
+        })
+
+        // Sort by date
+        pdfAllTxns.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+
+        // Add to PDF transactions with running balance
+        pdfAllTxns.forEach(txn => {
+          const date = new Date(txn.date)
+          const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
+
+          if (txn.type === 'INCOME') {
+            pdfBalance += txn.amount
+            pdfTransactions.push({
+              'Date': txn.date,
+              'Day': day,
+              'Type': 'INCOME',
+              'Description': txn.desc,
+              'Cr. (₹)': txn.amount,
+              'Dr. (₹)': '-',
+              'Balance (₹)': pdfBalance
+            })
+          } else {
+            pdfBalance -= txn.amount
+            pdfTransactions.push({
+              'Date': txn.date,
+              'Day': day,
+              'Type': txn.type,
+              'Description': txn.desc,
+              'Cr. (₹)': '-',
+              'Dr. (₹)': txn.amount,
+              'Balance (₹)': pdfBalance
+            })
+          }
+        })
+
+        // Closing Balance
+        pdfTransactions.push({
+          'Date': '-',
+          'Day': '-',
+          'Type': 'CLOSING',
+          'Description': 'Closing Balance',
+          'Cr. (₹)': '-',
+          'Dr. (₹)': '-',
+          'Balance (₹)': pdfBalance
+        })
+
         generatePDFExport(
           exportData,
           monthName,
@@ -379,7 +471,8 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
             const start = new Date(startDate)
             const end = new Date(endDate)
             return loanStart <= end && loanEnd >= start
-          })
+          }),
+          pdfTransactions
         )
       } catch (err) {
         console.error('PDF export failed:', err)
