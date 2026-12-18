@@ -45,7 +45,8 @@ export async function generatePDFExport(
   totalIncome: number,
   totalExpenses: number,
   totalEMI: number,
-  userName: string
+  userName: string,
+  loans: any[] = []
 ) {
   // Since jsPDF requires npm install, we'll create a styled HTML that can be printed to PDF
   const htmlContent = `
@@ -56,34 +57,34 @@ export async function generatePDFExport(
       <title>ZeroCost Report - ${monthName}</title>
       <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background: #f5f5f5; }
-        .container { max-width: 900px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 15px; background: #f5f5f5; font-size: 11px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
 
         /* Header */
-        .header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 30px; border-bottom: 3px solid #10b981; padding-bottom: 20px; }
-        .logo { font-size: 28px; font-weight: bold; color: #10b981; }
-        .subtitle { font-size: 12px; color: #666; margin-top: 5px; }
+        .header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; border-bottom: 3px solid #10b981; padding-bottom: 15px; }
+        .logo { font-size: 22px; font-weight: bold; color: #10b981; }
+        .subtitle { font-size: 10px; color: #666; margin-top: 3px; }
         .period { text-align: right; }
-        .period-title { font-size: 12px; color: #666; }
-        .period-value { font-size: 20px; font-weight: bold; color: #333; margin-top: 5px; }
-        .user-info { font-size: 11px; color: #999; margin-top: 10px; }
+        .period-title { font-size: 10px; color: #666; }
+        .period-value { font-size: 16px; font-weight: bold; color: #333; margin-top: 3px; }
+        .user-info { font-size: 10px; color: #999; margin-top: 5px; }
 
         /* Summary Section */
-        .summary { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 15px; margin-bottom: 30px; }
-        .summary-card { padding: 15px; border-radius: 8px; border-left: 4px solid #10b981; }
+        .summary { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .summary-card { padding: 12px; border-radius: 6px; border-left: 3px solid #10b981; }
         .summary-card.income { border-left-color: #10b981; background: #f0fdf4; }
         .summary-card.expense { border-left-color: #f97316; background: #fef3c7; }
         .summary-card.emi { border-left-color: #ef4444; background: #fee2e2; }
         .summary-card.balance { border-left-color: #3b82f6; background: #eff6ff; }
-        .summary-label { font-size: 11px; font-weight: 600; color: #666; text-transform: uppercase; margin-bottom: 8px; }
-        .summary-value { font-size: 18px; font-weight: bold; color: #333; }
+        .summary-label { font-size: 9px; font-weight: 600; color: #666; text-transform: uppercase; margin-bottom: 6px; }
+        .summary-value { font-size: 14px; font-weight: bold; color: #333; }
 
         /* SOA Table */
-        .soa-section { margin-bottom: 30px; }
-        .soa-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
-        .soa-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .soa-section { margin-bottom: 20px; }
+        .soa-title { font-size: 12px; font-weight: bold; color: #333; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb; }
+        .soa-table { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
         .soa-table tr { border-bottom: 1px solid #e5e7eb; }
-        .soa-table td { padding: 12px 10px; font-size: 12px; }
+        .soa-table td { padding: 8px; font-size: 11px; }
         .soa-table .label { font-weight: 600; color: #333; width: 40%; }
         .soa-table .amount { text-align: right; color: #333; font-weight: 600; }
         .soa-table .opening { background: #f3f4f6; }
@@ -92,13 +93,22 @@ export async function generatePDFExport(
         .soa-table .emi-row { background: #fee2e2; }
         .soa-table .closing { background: #eff6ff; font-weight: bold; }
 
+        /* Loans Section */
+        .loans-section { margin-bottom: 20px; margin-top: 20px; }
+        .loans-title { font-size: 12px; font-weight: bold; color: #333; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb; }
+        .loans-table { width: 100%; border-collapse: collapse; }
+        .loans-table tr { border-bottom: 1px solid #e5e7eb; }
+        .loans-table th { padding: 8px; text-align: left; font-size: 10px; font-weight: 600; background: #f3f4f6; border-bottom: 2px solid #e5e7eb; }
+        .loans-table td { padding: 8px; font-size: 10px; }
+        .loans-table .amount { text-align: right; }
+
         /* Transactions Table */
-        .table-section { margin-top: 30px; }
-        .table-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
+        .table-section { margin-top: 20px; }
+        .table-title { font-size: 12px; font-weight: bold; color: #333; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e7eb; }
         .data-table { width: 100%; border-collapse: collapse; }
         .data-table thead { background: #f3f4f6; }
-        .data-table th { padding: 10px; text-align: left; font-size: 11px; font-weight: 600; color: #333; border-bottom: 2px solid #e5e7eb; }
-        .data-table td { padding: 10px; font-size: 11px; color: #333; border-bottom: 1px solid #e5e7eb; }
+        .data-table th { padding: 8px; text-align: left; font-size: 10px; font-weight: 600; color: #333; border-bottom: 2px solid #e5e7eb; }
+        .data-table td { padding: 8px; font-size: 10px; color: #333; border-bottom: 1px solid #e5e7eb; }
         .data-table .amount { text-align: right; }
         .data-table .balance { text-align: right; font-weight: 600; }
         .data-table tr:nth-child(even) { background: #f9fafb; }
@@ -109,7 +119,7 @@ export async function generatePDFExport(
         .type-emi { color: #ef4444; font-weight: 600; }
 
         /* Footer */
-        .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid #e5e7eb; font-size: 10px; color: #999; text-align: center; }
+        .footer { margin-top: 25px; padding-top: 15px; border-top: 1px solid #e5e7eb; font-size: 9px; color: #999; text-align: center; }
 
         @media print {
           body { background: white; }
@@ -182,6 +192,35 @@ export async function generatePDFExport(
             </tr>
           </table>
         </div>
+
+        <!-- Loans Section -->
+        ${loans.length > 0 ? `
+        <div class="loans-section">
+          <div class="loans-title">Active Loans</div>
+          <table class="loans-table">
+            <thead>
+              <tr>
+                <th>Loan Type</th>
+                <th>Amount (₹)</th>
+                <th>EMI (₹)</th>
+                <th>Start Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${loans.map(loan => `
+                <tr>
+                  <td>${loan.name || 'Loan'}</td>
+                  <td class="amount">${(loan.total_amount || 0).toLocaleString('en-IN')}</td>
+                  <td class="amount">${(loan.emi_amount || 0).toLocaleString('en-IN')}</td>
+                  <td>${new Date(loan.start_date).toLocaleDateString('en-IN')}</td>
+                  <td>${loan.status || 'Active'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+        ` : ''}
 
         <!-- Transactions Table -->
         <div class="table-section">

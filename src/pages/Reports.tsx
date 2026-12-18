@@ -122,7 +122,7 @@ export default function Reports() {
             <h2 className="text-xl md:text-2xl font-semibold text-[var(--foreground)] mb-4">
               Detailed Analysis
             </h2>
-            <ExpenseReportBuilder expenses={expenses} isLoading={isLoading} />
+            <ExpenseReportBuilder expenses={expenses} loans={loans} isLoading={isLoading} />
           </div>
         </div>
       )}
