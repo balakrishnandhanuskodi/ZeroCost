@@ -89,71 +89,150 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
       a.download = `ZeroCost-Expenses-${startDate}-to-${endDate}.csv`
       a.click()
     } else if (format === 'excel') {
-      // Excel export with proper XLSX format
-      const excelData: any[] = []
-      let balance = 0
+      // Fetch income and prepare complete transaction data for Excel
+      const { data: incomeData } = await supabase
+        .from('income')
+        .select('*')
+        .eq('user_id', user?.id)
+        .gte('date', startDate)
+        .lte('date', endDate)
+        .order('date', { ascending: true })
 
-      // Add header
-      excelData.push({
-        'Date': 'Date',
-        'Day': 'Day',
-        'Category': 'Category',
-        'Description': 'Description',
-        'Amount (₹)': 'Amount (₹)',
-        'Balance (₹)': 'Balance (₹)'
+      const incomeEntries = incomeData || []
+      const totalIncome = incomeEntries.reduce((sum: number, item: any) => sum + (item.amount || 0), 0)
+
+      // Calculate total EMI
+      let totalEMI = 0
+      loans.forEach((loan: any) => {
+        if (!loan.emi_amount || !loan.start_date) return
+        const loanStart = new Date(loan.start_date)
+        const loanEnd = loan.end_date ? new Date(loan.end_date) : new Date('2099-12-31')
+        const start = new Date(startDate)
+        const end = new Date(endDate)
+        if (loanStart <= end && loanEnd >= start) {
+          totalEMI += loan.emi_amount || 0
+        }
       })
 
-      // Add transactions
-      filteredExpenses.forEach(e => {
-        balance -= e.amount
-        const date = new Date(e.date)
+      // Build complete transaction list with all entries
+      const allTransactions: any[] = []
+      let runningBalance = 0
+
+      // Add Opening Balance
+      allTransactions.push({
+        'Date': '-',
+        'Day': '-',
+        'Type': 'OPENING',
+        'Description': 'Opening Balance',
+        'Cr. (₹)': '-',
+        'Dr. (₹)': '-',
+        'Balance (₹)': 0
+      })
+
+      // Add Income entries
+      incomeEntries.forEach((income: any) => {
+        runningBalance += (income.amount || 0)
+        const date = new Date(income.date)
         const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
-        excelData.push({
-          'Date': e.date,
+        allTransactions.push({
+          'Date': income.date,
           'Day': day,
-          'Category': e.category,
-          'Description': e.description,
-          'Amount (₹)': e.amount,
-          'Balance (₹)': balance
+          'Type': 'INCOME',
+          'Description': income.source || income.name || 'Income',
+          'Cr. (₹)': income.amount || 0,
+          'Dr. (₹)': '-',
+          'Balance (₹)': runningBalance
         })
       })
 
-      // Add summary section
-      excelData.push({})
-      excelData.push({ 'Date': 'SUMMARY' })
-      excelData.push({
-        'Date': 'Total Expenses',
-        'Amount (₹)': report.totalExpenses
-      })
-      excelData.push({
-        'Date': 'Total Transactions',
-        'Amount (₹)': report.transactionCount
-      })
-      excelData.push({
-        'Date': 'Daily Average',
-        'Amount (₹)': report.dailyAverage
-      })
-      excelData.push({
-        'Date': 'Top Category',
-        'Amount (₹)': `${report.topCategories[0]?.name || 'N/A'}: ₹${report.topCategories[0]?.amount.toLocaleString('en-IN') || '0'}`
+      // Add Expense entries (sorted by date)
+      filteredExpenses
+        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        .forEach(exp => {
+          runningBalance -= exp.amount
+          const date = new Date(exp.date)
+          const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
+          allTransactions.push({
+            'Date': exp.date,
+            'Day': day,
+            'Type': 'EXPENSE',
+            'Description': `${exp.category} - ${exp.description}`,
+            'Cr. (₹)': '-',
+            'Dr. (₹)': exp.amount,
+            'Balance (₹)': runningBalance
+          })
+        })
+
+      // Add EMI entries
+      loans
+        .filter(loan => loan.status === 'active' && (loan.emi_amount || 0) > 0)
+        .forEach((loan: any) => {
+          runningBalance -= (loan.emi_amount || 0)
+          const emiDate = `${startDate.substring(0, 7)}-04`
+          const date = new Date(emiDate)
+          const day = date.toLocaleDateString('en-IN', { weekday: 'short' })
+          allTransactions.push({
+            'Date': emiDate,
+            'Day': day,
+            'Type': 'EMI',
+            'Description': `${loan.name} - EMI`,
+            'Cr. (₹)': '-',
+            'Dr. (₹)': loan.emi_amount || 0,
+            'Balance (₹)': runningBalance
+          })
+        })
+
+      // Add Closing Balance
+      allTransactions.push({
+        'Date': '-',
+        'Day': '-',
+        'Type': 'CLOSING',
+        'Description': 'Closing Balance',
+        'Cr. (₹)': '-',
+        'Dr. (₹)': '-',
+        'Balance (₹)': runningBalance
       })
 
-      // Create workbook and worksheet
+      // Add Summary section
+      allTransactions.push({})
+      allTransactions.push({
+        'Date': 'SUMMARY',
+        'Description': ''
+      })
+      allTransactions.push({
+        'Date': 'Total Income',
+        'Balance (₹)': totalIncome
+      })
+      allTransactions.push({
+        'Date': 'Total Expenses',
+        'Balance (₹)': report.totalExpenses
+      })
+      allTransactions.push({
+        'Date': 'Total EMI',
+        'Balance (₹)': totalEMI
+      })
+      allTransactions.push({
+        'Date': 'Net Balance',
+        'Balance (₹)': runningBalance
+      })
+
+      // Create workbook with proper styling
       const wb = XLSX.utils.book_new()
-      const ws = XLSX.utils.json_to_sheet(excelData)
+      const ws = XLSX.utils.json_to_sheet(allTransactions)
 
       // Set column widths
       ws['!cols'] = [
         { wch: 12 },
-        { wch: 10 },
+        { wch: 8 },
+        { wch: 12 },
+        { wch: 30 },
         { wch: 15 },
-        { wch: 25 },
         { wch: 15 },
         { wch: 15 }
       ]
 
-      XLSX.utils.book_append_sheet(wb, ws, 'Expenses')
-      XLSX.writeFile(wb, `ZeroCost-DetailedReport-${startDate}-to-${endDate}.xlsx`)
+      XLSX.utils.book_append_sheet(wb, ws, 'Statement of Account')
+      XLSX.writeFile(wb, `ZeroCost-SOA-${startDate}-to-${endDate}.xlsx`)
     } else if (format === 'pdf') {
       setExporting(true)
       try {
