@@ -11,8 +11,8 @@ export interface Expense {
   id: string
   user_id: string
   date: string
-  /** 'EMI' entries are generated from Loans (see emiService) and are read-only */
-  category: ExpenseCategory | 'EMI'
+  /** 'EMI' entries are generated from Loans (see emiService) and are read-only. Custom categories are allowed when user selects "Others" */
+  category: ExpenseCategory | 'EMI' | string
   description: string
   amount: number
   notes?: string
@@ -22,7 +22,7 @@ export interface Expense {
 
 export interface ExpenseInput {
   date: string
-  category: ExpenseCategory
+  category: ExpenseCategory | string
   description: string
   amount: number
   notes?: string
