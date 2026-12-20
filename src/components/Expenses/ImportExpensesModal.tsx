@@ -372,7 +372,7 @@ export default function ImportExpensesModal({ isOpen, onClose, onImport, isLoadi
                                 onChange={(e) => setEditData({ ...editData, category: e.target.value })}
                                 className="w-full px-1.5 py-1 border border-[var(--border)] rounded bg-[var(--background)] text-[var(--foreground)] text-[10px]"
                               >
-                                {[...EXPENSE_CATEGORIES, ...Array.from(customCategories)].map(cat => (
+                                {Array.from(new Set([...EXPENSE_CATEGORIES, ...Array.from(customCategories)])).map(cat => (
                                   <option key={cat} value={cat}>{cat}</option>
                                 ))}
                               </select>

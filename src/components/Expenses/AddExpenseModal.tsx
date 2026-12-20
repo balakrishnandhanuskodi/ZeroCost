@@ -93,10 +93,10 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
               value={isOthersSelected ? 'Others' : formData.category}
               onChange={(e) => {
                 if (e.target.value === 'Others') {
-                  setFormData({ ...formData, category: 'Others' as any })
+                  setFormData({ ...formData, category: 'Others' })
                   setCustomOtherCategory('')
                 } else {
-                  setFormData({ ...formData, category: e.target.value as any })
+                  setFormData({ ...formData, category: e.target.value })
                   setCustomOtherCategory('')
                 }
               }}
@@ -118,8 +118,9 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
                 type="text"
                 value={customOtherCategory || (isEdit && !EXPENSE_CATEGORIES.includes(formData.category as any) ? formData.category : '')}
                 onChange={(e) => {
-                  setCustomOtherCategory(e.target.value)
-                  setFormData({ ...formData, category: e.target.value as any })
+                  const value = e.target.value
+                  setCustomOtherCategory(value)
+                  setFormData({ ...formData, category: value })
                 }}
                 placeholder="e.g., Medical, Insurance, Gifts"
                 className="w-full px-2 py-1.5 border border-[var(--border)] rounded bg-[var(--muted)] text-[var(--foreground)] text-[12px]"
