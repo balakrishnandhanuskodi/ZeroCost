@@ -158,7 +158,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         .filter(loan => loan.status === 'active' && (loan.emi_amount || 0) > 0)
         .forEach((loan: any, idx: number) => {
           const emiDate = `${startDate.substring(0, 7)}-04`
-          const loanName = loan.name && loan.name.trim() ? loan.name : `Loan ${idx + 1}`
+          const loanName = loan.lender_name && loan.lender_name.trim() ? loan.lender_name : `Loan ${idx + 1}`
           const principal = loan.principal || 0
           const principalStr = principal > 0 ? ` (₹${principal.toLocaleString('en-IN')})` : ''
 
@@ -420,7 +420,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
 
         loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0).forEach((loan: any, idx: number) => {
           const emiDate = `${startDate.substring(0, 7)}-04`
-          const loanName = loan.name && loan.name.trim() ? loan.name : `Loan ${idx + 1}`
+          const loanName = loan.lender_name && loan.lender_name.trim() ? loan.lender_name : `Loan ${idx + 1}`
           const principal = loan.principal || 0
           const principalStr = principal > 0 ? ` (₹${principal.toLocaleString('en-IN')})` : ''
 
