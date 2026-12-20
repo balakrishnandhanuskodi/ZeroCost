@@ -159,7 +159,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         .forEach((loan: any, idx: number) => {
           const year = startDate.substring(0, 4)
           const month = startDate.substring(5, 7)
-          const payDate = Math.min(loan.pay_date || 4, new Date(parseInt(year), parseInt(month), 0).getDate())
+          const payDate = Math.min(loan.monthly_payment_date || 4, new Date(parseInt(year), parseInt(month), 0).getDate())
           const emiDate = `${year}-${month}-${payDate.toString().padStart(2, '0')}`
           const loanName = loan.lender_name && loan.lender_name.trim() ? loan.lender_name : `Loan ${idx + 1}`
           const principal = loan.principal || 0
@@ -424,7 +424,7 @@ export default function ExpenseReportBuilder({ expenses, loans, isLoading }: Exp
         loans.filter(l => l.status === 'active' && (l.emi_amount || 0) > 0).forEach((loan: any, idx: number) => {
           const year = startDate.substring(0, 4)
           const month = startDate.substring(5, 7)
-          const payDate = Math.min(loan.pay_date || 4, new Date(parseInt(year), parseInt(month), 0).getDate())
+          const payDate = Math.min(loan.monthly_payment_date || 4, new Date(parseInt(year), parseInt(month), 0).getDate())
           const emiDate = `${year}-${month}-${payDate.toString().padStart(2, '0')}`
           const loanName = loan.lender_name && loan.lender_name.trim() ? loan.lender_name : `Loan ${idx + 1}`
           const principal = loan.principal || 0
