@@ -4,7 +4,8 @@ export type ExpenseCategory =
   | 'Food' | 'Groceries' | 'Shopping' | 'Travel' | 'Petrol Expense' | 'Fuel'
   | 'Bills' | 'Electricity Bill' | 'Phone Bill' | 'Service Charge'
   | 'Sports' | 'Temple Pooja' | 'Travel Expense' | 'Religious'
-  | 'Transfer' | 'Moi' | 'Cycle' | 'Labour Charges' | 'Maintenance Charges' | 'Others'
+  | 'Transfer' | 'Moi' | 'Cycle' | 'Labour Charges' | 'Maintenance Charges'
+  | 'School Fee' | 'Music class Fee' | 'Others'
 
 export interface Expense {
   id: string
@@ -31,7 +32,8 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Food', 'Groceries', 'Shopping', 'Travel', 'Petrol Expense', 'Fuel',
   'Bills', 'Electricity Bill', 'Phone Bill', 'Service Charge',
   'Sports', 'Temple Pooja', 'Travel Expense', 'Religious',
-  'Transfer', 'Moi', 'Cycle', 'Labour Charges', 'Maintenance Charges', 'Others'
+  'Transfer', 'Moi', 'Cycle', 'Labour Charges', 'Maintenance Charges',
+  'School Fee', 'Music class Fee', 'Others'
 ]
 
 // Get expenses for a specific month
