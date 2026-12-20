@@ -21,6 +21,8 @@ export default function ImportExpensesModal({ isOpen, onClose, onImport, isLoadi
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set())
   const [editingIdx, setEditingIdx] = useState<number | null>(null)
   const [editData, setEditData] = useState<ParsedExpense | null>(null)
+  const [customCategories, setCustomCategories] = useState<Set<string>>(new Set())
+  const [newCategoryInput, setNewCategoryInput] = useState('')
 
   const parseExpenses = (text: string) => {
     const lines = text.trim().split('\n').filter(line => line.trim())
@@ -167,6 +169,10 @@ export default function ImportExpensesModal({ isOpen, onClose, onImport, isLoadi
     const match = EXPENSE_CATEGORIES.find(cat => cat.toLowerCase() === normalized)
     if (match) return match
 
+    // Check custom categories
+    const customMatch = Array.from(customCategories).find(cat => cat.toLowerCase() === normalized)
+    if (customMatch) return customMatch
+
     // Try to find close match
     if (normalized.includes('food') || normalized.includes('restaurant') || normalized.includes('coffee')) return 'Food'
     if (normalized.includes('shop') || normalized.includes('amazon') || normalized.includes('store')) return 'Shopping'
@@ -287,9 +293,26 @@ export default function ImportExpensesModal({ isOpen, onClose, onImport, isLoadi
             {errors.length > 0 && (
               <div className="mb-4 p-3 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg">
                 <p className="text-[11px] font-semibold text-red-700 dark:text-red-400 mb-2">Parsing Errors:</p>
-                {errors.map((err, i) => (
-                  <p key={i} className="text-[10px] text-red-600 dark:text-red-400">{err}</p>
-                ))}
+                {errors.map((err, i) => {
+                  const unknownMatch = err.match(/Unknown category: (.+?)\./);
+                  const unknownCat = unknownMatch ? unknownMatch[1] : null;
+                  return (
+                    <div key={i} className="flex items-center justify-between mb-2">
+                      <p className="text-[10px] text-red-600 dark:text-red-400">{err}</p>
+                      {unknownCat && !customCategories.has(unknownCat) && (
+                        <button
+                          onClick={() => {
+                            setCustomCategories(new Set([...customCategories, unknownCat]))
+                            parseExpenses(pastedText)
+                          }}
+                          className="text-[10px] px-2 py-1 ml-2 rounded bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50 whitespace-nowrap"
+                        >
+                          Add &quot;{unknownCat}&quot;
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -349,7 +372,7 @@ export default function ImportExpensesModal({ isOpen, onClose, onImport, isLoadi
                                 onChange={(e) => setEditData({ ...editData, category: e.target.value })}
                                 className="w-full px-1.5 py-1 border border-[var(--border)] rounded bg-[var(--background)] text-[var(--foreground)] text-[10px]"
                               >
-                                {EXPENSE_CATEGORIES.map(cat => (
+                                {[...EXPENSE_CATEGORIES, ...Array.from(customCategories)].map(cat => (
                                   <option key={cat} value={cat}>{cat}</option>
                                 ))}
                               </select>
