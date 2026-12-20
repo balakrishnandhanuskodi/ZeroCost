@@ -1,9 +1,10 @@
 import { supabase } from './supabase'
 
 export type ExpenseCategory =
-  | 'Food' | 'Shopping' | 'Travel' | 'Petrol Expense' | 'Fuel'
-  | 'Bills' | 'Sports' | 'Temple Pooja' | 'Travel Expense'
-  | 'Transfer' | 'Moi' | 'Cycle' | 'Others'
+  | 'Food' | 'Groceries' | 'Shopping' | 'Travel' | 'Petrol Expense' | 'Fuel'
+  | 'Bills' | 'Electricity Bill' | 'Phone Bill' | 'Service Charge'
+  | 'Sports' | 'Temple Pooja' | 'Travel Expense' | 'Religious'
+  | 'Transfer' | 'Moi' | 'Cycle' | 'Labour Charges' | 'Maintenance Charges' | 'Others'
 
 export interface Expense {
   id: string
@@ -27,9 +28,10 @@ export interface ExpenseInput {
 }
 
 export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
-  'Food', 'Shopping', 'Travel', 'Petrol Expense', 'Fuel',
-  'Bills', 'Sports', 'Temple Pooja', 'Travel Expense',
-  'Transfer', 'Moi', 'Cycle', 'Others'
+  'Food', 'Groceries', 'Shopping', 'Travel', 'Petrol Expense', 'Fuel',
+  'Bills', 'Electricity Bill', 'Phone Bill', 'Service Charge',
+  'Sports', 'Temple Pooja', 'Travel Expense', 'Religious',
+  'Transfer', 'Moi', 'Cycle', 'Labour Charges', 'Maintenance Charges', 'Others'
 ]
 
 // Get expenses for a specific month

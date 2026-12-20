@@ -25,6 +25,8 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
     amount: 0,
     notes: ''
   })
+  const [customOtherCategory, setCustomOtherCategory] = useState('')
+  const isOthersSelected = formData.category === 'Others' || (!EXPENSE_CATEGORIES.includes(formData.category as any) && formData.category !== 'Food')
 
   // Load the expense being edited (or reset to a blank form) each time the modal opens
   useEffect(() => {
@@ -37,6 +39,7 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!formData.description || formData.amount <= 0) return
+    if (isOthersSelected && !customOtherCategory.trim()) return
 
     try {
       await onSubmit(formData)
@@ -87,8 +90,16 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
               Category
             </label>
             <select
-              value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+              value={isOthersSelected ? 'Others' : formData.category}
+              onChange={(e) => {
+                if (e.target.value === 'Others') {
+                  setFormData({ ...formData, category: 'Others' as any })
+                  setCustomOtherCategory('')
+                } else {
+                  setFormData({ ...formData, category: e.target.value as any })
+                  setCustomOtherCategory('')
+                }
+              }}
               className="w-full px-2 py-1.5 border border-[var(--border)] rounded bg-[var(--muted)] text-[var(--foreground)] text-[12px]"
             >
               {EXPENSE_CATEGORIES.map(cat => (
@@ -96,6 +107,25 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
               ))}
             </select>
           </div>
+
+          {/* Custom Other Category */}
+          {isOthersSelected && (
+            <div>
+              <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase mb-1 block">
+                Specify Category
+              </label>
+              <input
+                type="text"
+                value={customOtherCategory || (isEdit && !EXPENSE_CATEGORIES.includes(formData.category as any) ? formData.category : '')}
+                onChange={(e) => {
+                  setCustomOtherCategory(e.target.value)
+                  setFormData({ ...formData, category: e.target.value as any })
+                }}
+                placeholder="e.g., Medical, Insurance, Gifts"
+                className="w-full px-2 py-1.5 border border-[var(--border)] rounded bg-[var(--muted)] text-[var(--foreground)] text-[12px]"
+              />
+            </div>
+          )}
 
           {/* Description */}
           <div>
@@ -152,7 +182,7 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
             </button>
             <button
               type="submit"
-              disabled={isLoading || !formData.description || formData.amount <= 0}
+              disabled={isLoading || !formData.description || formData.amount <= 0 || (isOthersSelected && !customOtherCategory.trim())}
               className="flex-1 px-3 py-2 rounded bg-[var(--primary)] text-white text-[12px] font-semibold hover:opacity-80 disabled:opacity-50 transition-opacity"
             >
               {isEdit ? (isLoading ? 'Saving...' : 'Save Changes') : (isLoading ? 'Adding...' : 'Add Expense')}
