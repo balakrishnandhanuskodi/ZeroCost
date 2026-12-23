@@ -6,6 +6,9 @@ import { getExpensesWithEmiByMonth } from '../lib/emiService'
 import DashboardEMISplit from '../components/Loans/DashboardEMISplit'
 import ThisMonthEMIs from '../components/Loans/ThisMonthEMIs'
 import ExpenseSummary from '../components/Expenses/ExpenseSummary'
+import KpiCard from '../components/KpiCard'
+import MoneyText from '../components/MoneyText'
+import StatusBadge from '../components/StatusBadge'
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -98,62 +101,49 @@ export default function Dashboard() {
   const totalInterestInEMI = emiSplit.totalInterest
 
   return (
-    <div className="p-6 pb-20 md:pb-8 animate-fade-in">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="font-display font-700 text-xl md:text-2xl text-[var(--foreground)]">
-          Welcome back, {user?.name}!
-        </h1>
-        <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-          {user?.email}
-        </p>
+    <div className="p-6 pb-20 md:pb-8 animate-fade-in bg-[#F8FAFC] min-h-screen">
+      {/* Header with Status */}
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="font-bold text-3xl text-[#0F2942] mb-1">
+            Welcome back, {user?.name}!
+          </h1>
+          <p className="text-sm text-gray-600">
+            {new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'short', day: 'numeric' })}
+          </p>
+        </div>
+        <StatusBadge status="active" label="All Accounts Active" />
       </div>
 
-      {/* Stat Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+      {/* KPI Grid - Bento Style */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {/* Total Loans */}
-        <div className="bg-[var(--primary-soft)] border border-[var(--primary)] rounded-lg p-4">
-          <div className="text-[var(--muted-foreground)] text-sm font-medium mb-0.5">Total Loans</div>
-          <div className="font-display font-700 text-[24px] text-[var(--primary)]">
-            ₹{totalLoanAmount.toLocaleString('en-IN')}
-          </div>
-          <p className="text-[13px] text-[var(--muted-foreground)] mt-1">
-            {activeLoanCount} active {activeLoanCount === 1 ? 'loan' : 'loans'}
-          </p>
-        </div>
+        <KpiCard
+          label="Total Loans"
+          value={<MoneyText amount={totalLoanAmount} variant="display" />}
+          accentColor="navy"
+        />
 
         {/* Outstanding Balance */}
-        <div className="bg-[var(--warning-soft)] border border-[var(--warning)] rounded-lg p-4">
-          <div className="text-[var(--muted-foreground)] text-sm font-medium mb-0.5">Outstanding Balance</div>
-          <div className="font-display font-700 text-[24px] text-[var(--warning)]">
-            ₹{totalOutstanding.toLocaleString('en-IN')}
-          </div>
-          <p className="text-[13px] text-[var(--muted-foreground)] mt-1">
-            Amount to be paid
-          </p>
-        </div>
+        <KpiCard
+          label="Outstanding Balance"
+          value={<MoneyText amount={totalOutstanding} variant="display" color="rose" />}
+          accentColor="rose"
+        />
 
         {/* Monthly EMI */}
-        <div className="bg-[var(--info-soft)] border border-[var(--info)] rounded-lg p-4">
-          <div className="text-[var(--muted-foreground)] text-sm font-medium mb-0.5">Monthly EMI</div>
-          <div className="font-display font-700 text-[24px] text-[var(--info)]">
-            ₹{Math.round(totalEMI).toLocaleString('en-IN')}
-          </div>
-          <p className="text-[13px] text-[var(--muted-foreground)] mt-1">
-            Total across all loans
-          </p>
-        </div>
+        <KpiCard
+          label="Monthly EMI"
+          value={<MoneyText amount={Math.round(totalEMI)} variant="display" color="amber" />}
+          accentColor="amber"
+        />
 
-        {/* Net Worth */}
-        <div className="bg-[var(--success-soft)] border border-[var(--success)] rounded-lg p-4">
-          <div className="text-[var(--muted-foreground)] text-sm font-medium mb-0.5">Net Worth</div>
-          <div className="font-display font-700 text-[24px] text-[var(--success)]">
-            ₹{(totalLoanAmount - totalOutstanding).toLocaleString('en-IN')}
-          </div>
-          <p className="text-[13px] text-[var(--muted-foreground)] mt-1">
-            Principal paid
-          </p>
-        </div>
+        {/* Principal Paid */}
+        <KpiCard
+          label="Principal Paid"
+          value={<MoneyText amount={totalLoanAmount - totalOutstanding} variant="display" color="emerald" />}
+          accentColor="emerald"
+        />
       </div>
 
       {/* EMI Split Card & This Month's EMIs */}
