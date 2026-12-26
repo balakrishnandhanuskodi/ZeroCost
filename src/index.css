@@ -167,6 +167,15 @@
   --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.06), 0 1px 2px -1px rgb(15 23 42 / 0.04);
   --shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.08), 0 4px 6px -4px rgb(15 23 42 / 0.05);
   --overlay: rgba(240, 244, 248, 0.72);
+
+  /* Theme Variables (60-30-10 Rule) */
+  --theme-primary: #0F2942;
+  --theme-secondary: #DC2626;
+  --theme-accent: #D97706;
+  --theme-canvas: #F8FAFC;
+  --theme-text: #1E293B;
+  --theme-text-muted: #64748B;
+  --theme-border: rgba(15, 23, 42, 0.08);
 }
 
 * {

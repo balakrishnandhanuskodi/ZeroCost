@@ -9,6 +9,7 @@ import ExpenseSummary from '../components/Expenses/ExpenseSummary'
 import KpiCard from '../components/KpiCard'
 import MoneyText from '../components/MoneyText'
 import StatusBadge from '../components/StatusBadge'
+import ThemeSwitcher from '../components/ThemeSwitcher'
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -102,7 +103,7 @@ export default function Dashboard() {
 
   return (
     <div className="p-6 pb-20 md:pb-8 animate-fade-in bg-[#F8FAFC] min-h-screen">
-      {/* Header with Status */}
+      {/* Header with Status and Theme Switcher */}
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="font-bold text-3xl text-[#0F2942] mb-1">
@@ -112,7 +113,10 @@ export default function Dashboard() {
             {new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'short', day: 'numeric' })}
           </p>
         </div>
-        <StatusBadge status="active" label="All Accounts Active" />
+        <div className="flex items-center gap-4">
+          <StatusBadge status="active" label="All Accounts Active" />
+          <ThemeSwitcher />
+        </div>
       </div>
 
       {/* KPI Grid - Bento Style */}
