@@ -2,16 +2,9 @@ interface MoneyTextProps {
   amount: number;
   prefix?: string;
   variant?: 'display' | 'body' | 'label';
-  color?: 'emerald' | 'rose' | 'amber' | 'navy';
+  color?: 'primary' | 'secondary' | 'accent' | 'emerald';
   textAlign?: 'left' | 'center' | 'right';
 }
-
-const colorMap = {
-  emerald: 'text-emerald-600',
-  rose: 'text-rose-600',
-  amber: 'text-amber-600',
-  navy: 'text-[#0F2942]',
-};
 
 const variantMap = {
   display: 'text-2xl font-bold',
@@ -55,17 +48,26 @@ export default function MoneyText({
   amount,
   prefix = '₹',
   variant = 'body',
-  color = 'navy',
+  color = 'primary',
   textAlign = 'right',
 }: MoneyTextProps) {
   const isNegative = amount < 0;
   const displayAmount = formatIndianCurrency(Math.abs(amount));
 
+  const colorMap = {
+    primary: 'var(--theme-primary)',
+    secondary: 'var(--theme-secondary)',
+    accent: 'var(--theme-accent)',
+    emerald: '#059669',
+  };
+
   return (
     <div
-      className={`${variantMap[variant]} ${colorMap[color]} ${alignMap[textAlign]} font-variant-numeric: tabular-nums ${
-        isNegative ? 'text-rose-600' : ''
-      }`}
+      className={`${variantMap[variant]} ${alignMap[textAlign]}`}
+      style={{
+        color: isNegative ? 'var(--theme-secondary)' : colorMap[color],
+        fontVariantNumeric: 'tabular-nums',
+      }}
     >
       {isNegative && '-'}
       {displayAmount}

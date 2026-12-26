@@ -83,6 +83,8 @@ export default function ThemeSwitcher() {
                 onClick={() => {
                   setTheme(theme.name)
                   setIsOpen(false)
+                  // Auto-refresh page after theme change
+                  setTimeout(() => window.location.reload(), 300)
                 }}
                 className={`w-full text-left p-3 rounded-lg border-2 transition-all ${
                   currentTheme === theme.name

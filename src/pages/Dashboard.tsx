@@ -102,14 +102,17 @@ export default function Dashboard() {
   const totalInterestInEMI = emiSplit.totalInterest
 
   return (
-    <div className="p-6 pb-20 md:pb-8 animate-fade-in bg-[#F8FAFC] min-h-screen">
+    <div
+      className="p-6 pb-20 md:pb-8 animate-fade-in min-h-screen"
+      style={{ backgroundColor: 'var(--theme-canvas)' }}
+    >
       {/* Header with Status and Theme Switcher */}
       <div className="mb-8 flex items-center justify-between">
         <div>
-          <h1 className="font-bold text-3xl text-[#0F2942] mb-1">
+          <h1 className="font-bold text-3xl mb-1" style={{ color: 'var(--theme-primary)' }}>
             Welcome back, {user?.name}!
           </h1>
-          <p className="text-sm text-gray-600">
+          <p className="text-sm" style={{ color: 'var(--theme-text-muted)' }}>
             {new Date().toLocaleDateString('en-IN', { weekday: 'long', month: 'short', day: 'numeric' })}
           </p>
         </div>
@@ -125,28 +128,28 @@ export default function Dashboard() {
         <KpiCard
           label="Total Loans"
           value={<MoneyText amount={totalLoanAmount} variant="display" />}
-          accentColor="navy"
+          accentColor="primary"
         />
 
         {/* Outstanding Balance */}
         <KpiCard
           label="Outstanding Balance"
-          value={<MoneyText amount={totalOutstanding} variant="display" color="rose" />}
-          accentColor="rose"
+          value={<MoneyText amount={totalOutstanding} variant="display" color="secondary" />}
+          accentColor="secondary"
         />
 
         {/* Monthly EMI */}
         <KpiCard
           label="Monthly EMI"
-          value={<MoneyText amount={Math.round(totalEMI)} variant="display" color="amber" />}
-          accentColor="amber"
+          value={<MoneyText amount={Math.round(totalEMI)} variant="display" color="accent" />}
+          accentColor="accent"
         />
 
         {/* Principal Paid */}
         <KpiCard
           label="Principal Paid"
           value={<MoneyText amount={totalLoanAmount - totalOutstanding} variant="display" color="emerald" />}
-          accentColor="emerald"
+          accentColor="primary"
         />
       </div>
 
