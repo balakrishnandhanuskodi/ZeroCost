@@ -5,34 +5,34 @@ interface StatusBadgeProps {
 
 const statusConfig = {
   active: {
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-700',
-    dot: 'bg-emerald-600',
+    bgColor: 'rgba(5, 150, 105, 0.1)',
+    textColor: '#059669',
+    dotColor: '#059669',
   },
   closed: {
-    bg: 'bg-gray-50',
-    text: 'text-gray-700',
-    dot: 'bg-gray-600',
+    bgColor: 'rgba(107, 114, 128, 0.1)',
+    textColor: '#374151',
+    dotColor: '#6B7280',
   },
   pending: {
-    bg: 'bg-amber-50',
-    text: 'text-amber-700',
-    dot: 'bg-amber-600',
+    bgColor: 'rgba(217, 119, 6, 0.1)',
+    textColor: '#B45309',
+    dotColor: '#D97706',
   },
   paid: {
-    bg: 'bg-emerald-50',
-    text: 'text-emerald-700',
-    dot: 'bg-emerald-600',
+    bgColor: 'rgba(5, 150, 105, 0.1)',
+    textColor: '#059669',
+    dotColor: '#059669',
   },
   overdue: {
-    bg: 'bg-rose-50',
-    text: 'text-rose-700',
-    dot: 'bg-rose-600',
+    bgColor: 'rgba(220, 38, 38, 0.1)',
+    textColor: '#991B1B',
+    dotColor: '#DC2626',
   },
   draft: {
-    bg: 'bg-blue-50',
-    text: 'text-blue-700',
-    dot: 'bg-blue-600',
+    bgColor: 'rgba(59, 130, 246, 0.1)',
+    textColor: '#1E40AF',
+    dotColor: '#3B82F6',
   },
 };
 
@@ -53,9 +53,20 @@ export default function StatusBadge({
   const displayLabel = label || statusLabels[status];
 
   return (
-    <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full ${config.bg}`}>
-      <div className={`w-2 h-2 rounded-full ${config.dot}`}></div>
-      <span className={`text-xs font-medium ${config.text}`}>{displayLabel}</span>
+    <div
+      className="inline-flex items-center gap-2 px-3 py-1 rounded-full"
+      style={{ backgroundColor: config.bgColor }}
+    >
+      <div
+        className="w-2 h-2 rounded-full"
+        style={{ backgroundColor: config.dotColor }}
+      ></div>
+      <span
+        className="text-xs font-medium"
+        style={{ color: config.textColor }}
+      >
+        {displayLabel}
+      </span>
     </div>
   );
 }
