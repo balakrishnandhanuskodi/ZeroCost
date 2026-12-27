@@ -176,6 +176,23 @@
   --theme-text: #1E293B;
   --theme-text-muted: #64748B;
   --theme-border: rgba(15, 23, 42, 0.08);
+
+  /* Legacy variables mapped to theme */
+  --card: #FFFFFF;
+  --primary: var(--theme-primary);
+  --primary-light: color-mix(in srgb, var(--theme-primary) 80%, white);
+  --primary-dark: color-mix(in srgb, var(--theme-primary) 120%, black);
+  --primary-soft: color-mix(in srgb, var(--theme-primary) 10%, white);
+  --secondary: var(--theme-secondary);
+  --accent: var(--theme-accent);
+  --foreground: var(--theme-text);
+  --muted-foreground: var(--theme-text-muted);
+  --background: var(--theme-canvas);
+  --border: var(--theme-border);
+  --border-soft: color-mix(in srgb, var(--theme-border) 50%, transparent);
+  --success: #059669;
+  --warning: var(--theme-accent);
+  --danger: var(--theme-secondary);
 }
 
 * {
