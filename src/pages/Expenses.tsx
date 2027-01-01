@@ -18,6 +18,7 @@ export default function Expenses() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const closeDayModal = useCallback(() => setSelectedDate(null), [])
 
   const today = new Date()
@@ -45,11 +46,14 @@ export default function Expenses() {
   const handleAddExpense = async (expense: ExpenseInput) => {
     if (!user) return
     setIsSubmitting(true)
+    setErrorMessage(null)
     try {
       await addExpense(user.id, expense)
       await loadExpenses()
+      setIsModalOpen(false)
     } catch (err) {
       console.error('Error adding expense:', err)
+      setErrorMessage('Failed to add expense. Please try again.')
     } finally {
       setIsSubmitting(false)
     }
@@ -71,11 +75,14 @@ export default function Expenses() {
   const handleUpdateExpense = async (updates: ExpenseInput) => {
     if (!editingExpense) return
     setIsSubmitting(true)
+    setErrorMessage(null)
     try {
       await updateExpense(editingExpense.id, updates)
       await loadExpenses()
+      setEditingExpense(null)
     } catch (err) {
       console.error('Error updating expense:', err)
+      setErrorMessage('Failed to update expense. Please try again.')
       throw err
     } finally {
       setIsSubmitting(false)
@@ -129,6 +136,19 @@ export default function Expenses() {
 
   return (
     <div className="p-4 pb-20">
+      {/* Error Alert */}
+      {errorMessage && (
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg flex items-start justify-between">
+          <p className="text-sm text-red-700">{errorMessage}</p>
+          <button
+            onClick={() => setErrorMessage(null)}
+            className="text-red-500 hover:text-red-700 ml-2"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
