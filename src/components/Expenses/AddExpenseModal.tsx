@@ -28,6 +28,17 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
   const [customOtherCategory, setCustomOtherCategory] = useState('')
   const isOthersSelected = formData.category === 'Others' || (!EXPENSE_CATEGORIES.includes(formData.category as any) && formData.category !== 'Food')
 
+  // Validation logic
+  const isDescriptionEmpty = !formData.description || !formData.description.trim()
+  const isAmountInvalid = formData.amount <= 0
+  const isCategoryEmpty = isOthersSelected && !customOtherCategory.trim()
+  const isFormValid = !isDescriptionEmpty && !isAmountInvalid && !isCategoryEmpty
+  const validationErrors = [
+    isDescriptionEmpty && 'Description is required',
+    isAmountInvalid && 'Amount must be greater than 0',
+    isCategoryEmpty && 'Please specify a category'
+  ].filter(Boolean)
+
   // Load the expense being edited (or reset to a blank form) each time the modal opens
   useEffect(() => {
     if (!isOpen) return
@@ -71,6 +82,18 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
         </h3>
 
         <form onSubmit={handleSubmit} className="space-y-3">
+          {/* Validation Errors */}
+          {validationErrors.length > 0 && (
+            <div className="p-2 bg-amber-50 border border-amber-200 rounded text-amber-800 text-[11px]">
+              <p className="font-semibold mb-1">Please fix:</p>
+              <ul className="list-disc list-inside space-y-0.5">
+                {validationErrors.map((error, idx) => (
+                  <li key={idx}>{error}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Date */}
           <div>
             <label className="text-[11px] font-semibold text-[var(--muted-foreground)] uppercase mb-1 block">
@@ -183,8 +206,9 @@ export default function AddExpenseModal({ isOpen, onClose, onSubmit, isLoading =
             </button>
             <button
               type="submit"
-              disabled={isLoading || !formData.description || formData.amount <= 0 || (isOthersSelected && !customOtherCategory.trim())}
-              className="flex-1 px-3 py-2 rounded bg-[var(--primary)] text-white text-[12px] font-semibold hover:opacity-80 disabled:opacity-50 transition-opacity"
+              disabled={isLoading || !isFormValid}
+              title={!isFormValid ? validationErrors[0] : ''}
+              className="flex-1 px-3 py-2 rounded bg-[var(--primary)] text-white text-[12px] font-semibold hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
             >
               {isEdit ? (isLoading ? 'Saving...' : 'Save Changes') : (isLoading ? 'Adding...' : 'Add Expense')}
             </button>
